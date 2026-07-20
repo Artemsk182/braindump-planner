@@ -3,8 +3,9 @@ import { cors } from 'hono/cors';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from './lib/auth.js';
 import { MODELS, openai, parseWithSchema } from './lib/openai.js';
-import { ParseResultSchema } from './lib/schemas.js';
-import { buildParseSystem } from './lib/prompts.js';
+import { ParseResultSchema, PlanResultSchema } from './lib/schemas.js';
+import { buildParseSystem, buildPlanSystem } from './lib/prompts.js';
+import { validatePlan } from './lib/planner.js';
 
 type Vars = {
   userId: string;
@@ -61,4 +62,41 @@ app.post('/api/parse', requireUser, async (c) => {
     inserted = data ?? [];
   }
   return c.json({ dump_id: dump!.id, result, inserted });
+});
+
+app.post('/api/plan', requireUser, async (c) => {
+  const { date } = await c.req.json<{ date: string }>();
+  const supa = c.get('supa');
+  const userId = c.get('userId');
+
+  const [{ data: profile }, { data: tasks }] = await Promise.all([
+    supa.from('profiles').select('*').eq('user_id', userId).single(),
+    supa.from('tasks').select('*')
+      .eq('status', 'today').eq('scheduled_date', date),
+  ]);
+  if (!tasks?.length) return c.json({ error: 'Немає задач на цей день — додай через дамп або Inbox' }, 400);
+
+  const taskList = tasks.map((t) =>
+    `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв` +
+    (t.deadline ? ` | час/дедлайн: ${t.deadline}` : '') +
+    (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
+
+  const system = buildPlanSystem(profile, date, '');
+  const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}`, PlanResultSchema, 'plan_result');
+
+  const v = validatePlan(result);
+  if (!v.ok) {
+    const retry = await parseWithSchema(MODELS.plan, system + `\nПопередня спроба мала помилку: ${v.problem}. Виправ.`,
+      `Задачі:\n${taskList}`, PlanResultSchema, 'plan_result');
+    if (!validatePlan(retry).ok) return c.json({ error: 'Не вдалося скласти коректний план, спробуй ще раз' }, 502);
+    Object.assign(result, retry);
+  }
+
+  const { data: prev } = await supa.from('plans').select('version').eq('date', date)
+    .order('version', { ascending: false }).limit(1);
+  const version = (prev?.[0]?.version ?? 0) + 1;
+  const { data: plan } = await supa.from('plans')
+    .insert({ user_id: userId, date, version, slots: result.slots, overflow: result.overflow, explanation: result.explanation })
+    .select().single();
+  return c.json(plan);
 });
