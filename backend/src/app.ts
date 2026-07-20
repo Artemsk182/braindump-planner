@@ -6,6 +6,7 @@ import { MODELS, openai, parseWithSchema } from './lib/openai.js';
 import { ParseResultSchema, PlanResultSchema } from './lib/schemas.js';
 import { buildParseSystem, buildPlanSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
+import { getForecast, weatherLine } from './lib/weather.js';
 
 type Vars = {
   userId: string;
@@ -81,7 +82,8 @@ app.post('/api/plan', requireUser, async (c) => {
     (t.deadline ? ` | час/дедлайн: ${t.deadline}` : '') +
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
 
-  const system = buildPlanSystem(profile, date, '');
+  const forecast = await getForecast(profile.city);
+  const system = buildPlanSystem(profile, date, weatherLine(forecast));
   const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}`, PlanResultSchema, 'plan_result');
 
   const v = validatePlan(result);
@@ -96,7 +98,7 @@ app.post('/api/plan', requireUser, async (c) => {
     .order('version', { ascending: false }).limit(1);
   const version = (prev?.[0]?.version ?? 0) + 1;
   const { data: plan } = await supa.from('plans')
-    .insert({ user_id: userId, date, version, slots: result.slots, overflow: result.overflow, explanation: result.explanation })
+    .insert({ user_id: userId, date, version, slots: result.slots, overflow: result.overflow, explanation: result.explanation, weather_snapshot: forecast })
     .select().single();
   return c.json(plan);
 });
