@@ -9,6 +9,7 @@ import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
 import { adminClient } from './lib/supabase.js';
 import { sendTelegram } from './lib/telegram.js';
+import { runCron } from './lib/cron.js';
 
 type Vars = {
   userId: string;
@@ -196,4 +197,10 @@ app.post('/api/telegram/webhook', async (c) => {
     console.error('telegram webhook error', e);
     return c.json({ ok: true });
   }
+});
+
+app.post('/internal/cron', async (c) => {
+  if (c.req.header('x-cron-secret') !== process.env.CRON_SECRET) return c.json({ ok: false }, 401);
+  const r = await runCron();
+  return c.json({ ok: true, ...r });
 });
