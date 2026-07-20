@@ -86,10 +86,14 @@ export default function Settings() {
           className="w-full rounded-xl border p-3 text-gray-500">Вийти</button>
         <button className="w-full rounded-xl border border-red-300 p-3 text-red-600"
           onClick={async () => {
-            if (!confirm('Видалити ВСІ ваші задачи, плани й дампи? Це незворотно.')) return;
-            await api('/api/account/wipe', { method: 'POST', body: '{}' });
-            alert('Дані видалено');
-            location.reload();
+            if (!confirm('Видалити ВСІ ваші задачі, плани й дампи? Це незворотно.')) return;
+            try {
+              await api('/api/account/wipe', { method: 'POST', body: '{}' });
+              alert('Дані видалено');
+              location.reload();
+            } catch {
+              alert('Не вдалося видалити дані, спробуй ще раз');
+            }
           }}>
           🗑 Видалити всі мої дані
         </button>
