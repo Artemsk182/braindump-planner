@@ -3,8 +3,8 @@ import { cors } from 'hono/cors';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from './lib/auth.js';
 import { MODELS, openai, parseWithSchema } from './lib/openai.js';
-import { ParseResultSchema, PlanResultSchema } from './lib/schemas.js';
-import { buildParseSystem, buildPlanSystem } from './lib/prompts.js';
+import { ParseResultSchema, PlanResultSchema, ReplanResultSchema } from './lib/schemas.js';
+import { buildParseSystem, buildPlanSystem, buildReplanSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
 
@@ -101,4 +101,35 @@ app.post('/api/plan', requireUser, async (c) => {
     .insert({ user_id: userId, date, version, slots: result.slots, overflow: result.overflow, explanation: result.explanation, weather_snapshot: forecast })
     .select().single();
   return c.json(plan);
+});
+
+app.post('/api/replan', requireUser, async (c) => {
+  const { date, constraint } = await c.req.json<{ date: string; constraint: string }>();
+  const supa = c.get('supa');
+  const userId = c.get('userId');
+  const [{ data: profile }, { data: tasks }, { data: plans }] = await Promise.all([
+    supa.from('profiles').select('*').eq('user_id', userId).single(),
+    supa.from('tasks').select('*').eq('scheduled_date', date),
+    supa.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
+  ]);
+  const current = plans?.[0];
+  if (!current) return c.json({ error: 'Спершу склади план' }, 400);
+
+  const forecast = await getForecast(profile.city);
+  const taskList = tasks!.map((t) =>
+    `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
+    (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
+  const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}\n\nНове обмеження: ${constraint}`;
+
+  const result = await parseWithSchema(MODELS.replan,
+    buildReplanSystem(profile, date, weatherLine(forecast)), user, ReplanResultSchema, 'replan_result');
+  const v = validatePlan(result);
+  if (!v.ok) return c.json({ error: 'Не вдалось перепланувати, спробуй переформулювати' }, 502);
+
+  const { data: plan } = await supa.from('plans').insert({
+    user_id: userId, date, version: current.version + 1,
+    slots: result.slots, overflow: result.overflow, explanation: result.explanation,
+    weather_snapshot: forecast,
+  }).select().single();
+  return c.json({ ...plan, changes: result.changes });
 });

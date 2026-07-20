@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import AuthGate from '@/components/AuthGate';
+import RecordButton from '@/components/RecordButton';
 import TabBar from '@/components/TabBar';
 import Timeline from '@/components/Timeline';
 import { api } from '@/lib/api';
@@ -15,6 +16,8 @@ export default function Today() {
   const [stale, setStale] = useState<Task[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [constraint, setConstraint] = useState('');
+  const [changes, setChanges] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const date = todayStr();
@@ -45,6 +48,17 @@ export default function Today() {
     setBusy(true); setErr('');
     try { await api<Plan>('/api/plan', { method: 'POST', body: JSON.stringify({ date: todayStr() }) }); await load(); }
     catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
+    finally { setBusy(false); }
+  }
+
+  async function replan() {
+    setBusy(true); setErr('');
+    try {
+      const res = await api<Plan & { changes: string[] }>('/api/replan', {
+        method: 'POST', body: JSON.stringify({ date: todayStr(), constraint }),
+      });
+      setChanges(res.changes); setConstraint(''); await load();
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
     finally { setBusy(false); }
   }
 
@@ -88,6 +102,24 @@ export default function Today() {
                 ))}
               </div>
             )}
+            <div className="rounded-xl border p-3">
+              <p className="mb-2 text-sm font-semibold">Щось змінилось?</p>
+              <div className="flex items-center gap-2">
+                <input className="flex-1 rounded border p-2 text-sm" value={constraint}
+                  placeholder="Напр.: зустрічі 14–16, без важкого"
+                  onChange={(e) => setConstraint(e.target.value)} />
+                <RecordButton onText={(t) => setConstraint((c) => (c ? c + ' ' : '') + t)} />
+              </div>
+              <button onClick={replan} disabled={busy || !constraint.trim()}
+                className="mt-2 w-full rounded-lg bg-gray-800 p-2 text-sm font-semibold text-white disabled:opacity-40">
+                Перепланувати 🔁
+              </button>
+              {changes.length > 0 && (
+                <ul className="mt-2 space-y-1 text-sm text-green-700">
+                  {changes.map((ch, i) => <li key={i}>• {ch}</li>)}
+                </ul>
+              )}
+            </div>
           </>
         )}
         {!plan && <p className="pt-8 text-center text-gray-400">Плану ще немає — натисни кнопку ✨</p>}
