@@ -1,5 +1,6 @@
 'use client';
 import type { Task } from '@/lib/types';
+import GroceryChecklist from './GroceryChecklist';
 
 const prioColor = { 1: 'bg-red-100 text-red-700', 2: 'bg-yellow-100 text-yellow-700', 3: 'bg-gray-100 text-gray-600' } as const;
 const typeIcon = { task: '✅', meeting: '📅', grocery: '🛒' } as const;
@@ -37,6 +38,7 @@ export default function TaskCard({ task, onChange, onDelete }: {
         </label>
       </div>
       {task.tags.length > 0 && <div className="mt-1 text-xs text-gray-400">#{task.tags.join(' #')}</div>}
+      {task.type === 'grocery' && task.id && <GroceryChecklist task={task} />}
     </div>
   );
 }

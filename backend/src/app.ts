@@ -3,8 +3,8 @@ import { cors } from 'hono/cors';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from './lib/auth.js';
 import { MODELS, openai, parseWithSchema } from './lib/openai.js';
-import { ParseResultSchema, PlanResultSchema, ReplanResultSchema } from './lib/schemas.js';
-import { buildParseSystem, buildPlanSystem, buildReplanSystem } from './lib/prompts.js';
+import { ParseResultSchema, PlanResultSchema, ReplanResultSchema, GroceryResultSchema } from './lib/schemas.js';
+import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
 import { adminClient } from './lib/supabase.js';
@@ -135,6 +135,23 @@ app.post('/api/replan', requireUser, async (c) => {
     weather_snapshot: forecast,
   }).select().single();
   return c.json({ ...plan, changes: result.changes });
+});
+
+app.post('/api/grocery', requireUser, async (c) => {
+  const { task_id } = await c.req.json<{ task_id: string }>();
+  const supa = c.get('supa');
+  const userId = c.get('userId');
+  const { data: task } = await supa.from('tasks').select('*').eq('id', task_id).single();
+  if (!task) return c.json({ error: 'task not found' }, 404);
+
+  const result = await parseWithSchema(MODELS.grocery, buildGrocerySystem(), task.title, GroceryResultSchema, 'grocery_result');
+
+  await supa.from('task_items').delete().eq('task_id', task_id);
+  await supa.from('task_items').insert(result.items.map((i) => ({
+    task_id, user_id: userId, name: i.name, qty: i.qty,
+  })));
+  await supa.from('tasks').update({ kbju: result.kbju }).eq('id', task_id);
+  return c.json(result);
 });
 
 app.post('/api/telegram/webhook', async (c) => {
