@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- **⏸ Supabase відкладено:** живий Supabase-проект буде на ІНШОМУ акаунті й підключається пізніше. Зараз: писати всі міграції/сіди/код як заплановано, але НЕ створювати проект і НЕ застосовувати міграції (Task 2 Steps 2–4, pg_cron у Task 18 Step 5, Supabase-env у Task 5 — deferred). Env-значення Supabase лишати плейсхолдерами в `.env.example`. Усе, що вимагає живої БД/auth, перевіряється після підключення акаунта.
+
 - Node 20, TypeScript `strict: true` в обох проектах.
 - UI-мова: українська. Мобільний в'юпорт 375px — головний; таби знизу: Capture / Inbox / Today / ⚙.
 - Моделі OpenAI: `gpt-4o-mini` (parse, grocery), `gpt-4o` (plan, replan), `gpt-4o-transcribe` (голос). Задаються констант-мапою в `backend/src/lib/openai.ts`, не хардкодяться в роутах.
