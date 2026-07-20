@@ -8,34 +8,66 @@ import type { Task } from '@/lib/types';
 
 interface PendingTask extends Omit<Task, 'id' | 'user_id' | 'dump_id'> { _tmp: string; duplicate_of?: string | null }
 
+interface PendingParse { dumpId: string | null; message: string; pending: PendingTask[] }
+
+function readPendingParse(): PendingParse {
+  if (typeof window === 'undefined') return { dumpId: null, message: '', pending: [] };
+  const raw = sessionStorage.getItem('pendingParse');
+  if (!raw) return { dumpId: null, message: '', pending: [] };
+  const { dump_id, result } = JSON.parse(raw);
+  sessionStorage.removeItem('pendingParse');
+  return {
+    dumpId: dump_id,
+    message: result.message ?? '',
+    pending: result.tasks.map((t: Record<string, unknown>, i: number) => ({
+      ...t, _tmp: String(i),
+      status: t.today ? 'today' : 'inbox',
+      scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+      kbju: null,
+    })),
+  };
+}
+
 export default function Inbox() {
-  const [pending, setPending] = useState<PendingTask[]>([]);
-  const [dumpId, setDumpId] = useState<string | null>(null);
-  const [message, setMessage] = useState('');
+  // Cached within this render so all three lazy initializers share a single
+  // sessionStorage read/removal instead of racing each other.
+  let parsedOnce: PendingParse | null = null;
+  const getParsed = () => (parsedOnce ??= readPendingParse());
+
+  const [pending, setPending] = useState<PendingTask[]>(() => getParsed().pending);
+  const [dumpId] = useState<string | null>(() => getParsed().dumpId);
+  const [message] = useState(() => getParsed().message);
   const [saved, setSaved] = useState<Task[]>([]);
+  const [confirmError, setConfirmError] = useState('');
 
   useEffect(() => {
-    const raw = sessionStorage.getItem('pendingParse');
-    if (raw) {
-      const { dump_id, result } = JSON.parse(raw);
-      setDumpId(dump_id);
-      setMessage(result.message ?? '');
-      setPending(result.tasks.map((t: Record<string, unknown>, i: number) => ({
-        ...t, _tmp: String(i),
-        status: t.today ? 'today' : 'inbox',
-        scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
-        kbju: null,
-      })));
-      sessionStorage.removeItem('pendingParse');
-    }
     supabase.from('tasks').select('*').eq('status', 'inbox').order('created_at', { ascending: false })
       .then(({ data }) => setSaved((data as Task[]) ?? []));
   }, []);
 
   async function confirmAll() {
     const { data: u } = await supabase.auth.getUser();
-    const rows = pending.map(({ _tmp, duplicate_of, ...t }) => ({ ...t, user_id: u.user!.id, dump_id: dumpId }));
-    const { data } = await supabase.from('tasks').insert(rows).select();
+    const rows = pending.map((t) => ({
+      title: t.title,
+      type: t.type,
+      priority: t.priority,
+      estimate_min: t.estimate_min,
+      deadline: t.deadline,
+      tags: t.tags,
+      is_outdoor: t.is_outdoor,
+      is_important: t.is_important,
+      bring_items: t.bring_items,
+      status: t.status,
+      scheduled_date: t.scheduled_date,
+      user_id: u.user!.id,
+      dump_id: dumpId,
+    }));
+    const { data, error } = await supabase.from('tasks').insert(rows).select();
+    if (error) {
+      setConfirmError('Не вдалося зберегти задачі, спробуй ще раз');
+      return;
+    }
+    setConfirmError('');
     setSaved((s) => [...((data as Task[]) ?? []), ...s]);
     setPending([]);
   }
@@ -68,6 +100,7 @@ export default function Inbox() {
             <button onClick={confirmAll} className="w-full rounded-xl bg-green-600 p-3 font-semibold text-white">
               Підтвердити {pending.length} задач
             </button>
+            {confirmError && <p className="text-sm text-red-600">{confirmError}</p>}
           </>
         )}
         <p className="pt-2 text-sm text-gray-500">Беклог:</p>
