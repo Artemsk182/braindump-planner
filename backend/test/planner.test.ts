@@ -11,6 +11,12 @@ describe('planner', () => {
   it('findOverlaps ok for touching slots', () => {
     expect(findOverlaps([slot('09:00', '10:00'), slot('10:00', '11:00')])).toHaveLength(0);
   });
+  it('findOverlaps detects containment overlap separated by an intermediate slot', () => {
+    const overlaps = findOverlaps([slot('09:00', '12:00'), slot('10:00', '10:30'), slot('11:00', '13:00')]);
+    expect(overlaps).toContainEqual([0, 1]);
+    expect(overlaps).toContainEqual([0, 2]);
+    expect(overlaps).toHaveLength(2);
+  });
   it('validatePlan rejects end before start', () => {
     expect(validatePlan({ slots: [slot('10:00', '09:00')], overflow: [], explanation: '' }).ok).toBe(false);
   });

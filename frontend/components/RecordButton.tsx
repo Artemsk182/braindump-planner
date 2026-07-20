@@ -1,37 +1,58 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
 export default function RecordButton({ onText }: { onText: (t: string) => void }) {
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
+  const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<'idle' | 'rec' | 'busy'>('idle');
 
-  async function toggle() {
-    if (state === 'rec') { rec.current?.stop(); return; }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
-    const r = new MediaRecorder(stream, { mimeType: mime });
-    chunks.current = [];
-    r.ondataavailable = (e) => chunks.current.push(e.data);
-    r.onstop = async () => {
-      setState('busy');
-      stream.getTracks().forEach((t) => t.stop());
-      const blob = new Blob(chunks.current, { type: mime });
-      const form = new FormData();
-      form.append('audio', blob, mime === 'audio/webm' ? 'dump.webm' : 'dump.mp4');
-      const { data } = await supabase.auth.getSession();
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/transcribe`, {
-        method: 'POST', body: form,
-        headers: { Authorization: `Bearer ${data.session?.access_token}` },
-      });
-      const json = await res.json();
-      onText(json.text ?? '');
-      setState('idle');
+  useEffect(() => {
+    return () => {
+      if (rec.current && rec.current.state !== 'inactive') {
+        try { rec.current.stop(); } catch (e) { console.error(e); }
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-    r.start();
-    rec.current = r;
-    setState('rec');
+  }, []);
+
+  async function toggle() {
+    try {
+      if (state === 'rec') { rec.current?.stop(); return; }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      const r = new MediaRecorder(stream, { mimeType: mime });
+      chunks.current = [];
+      r.ondataavailable = (e) => chunks.current.push(e.data);
+      r.onstop = async () => {
+        setState('busy');
+        stream.getTracks().forEach((t) => t.stop());
+        try {
+          const blob = new Blob(chunks.current, { type: mime });
+          const form = new FormData();
+          form.append('audio', blob, mime === 'audio/webm' ? 'dump.webm' : 'dump.mp4');
+          const { data } = await supabase.auth.getSession();
+          const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/transcribe`, {
+            method: 'POST', body: form,
+            headers: { Authorization: `Bearer ${data.session?.access_token}` },
+          });
+          const json = await res.json();
+          onText(json.text ?? '');
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setState('idle');
+        }
+      };
+      r.start();
+      rec.current = r;
+      setState('rec');
+    } catch (e) {
+      console.error(e);
+      setState('idle');
+    }
   }
 
   return (

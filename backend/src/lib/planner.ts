@@ -8,8 +8,17 @@ export function toMin(hhmm: string): number {
 export function findOverlaps(slots: PlanSlot[]): [number, number][] {
   const out: [number, number][] = [];
   const sorted = slots.map((s, i) => ({ s, i })).sort((a, b) => toMin(a.s.start) - toMin(b.s.start));
-  for (let k = 1; k < sorted.length; k++) {
-    if (toMin(sorted[k].s.start) < toMin(sorted[k - 1].s.end)) out.push([sorted[k - 1].i, sorted[k].i]);
+  let maxEndIdx = -1;
+  let maxEnd = -Infinity;
+  for (let k = 0; k < sorted.length; k++) {
+    if (maxEndIdx >= 0 && toMin(sorted[k].s.start) < maxEnd) {
+      out.push([sorted[maxEndIdx].i, sorted[k].i]);
+    }
+    const end = toMin(sorted[k].s.end);
+    if (end > maxEnd) {
+      maxEnd = end;
+      maxEndIdx = k;
+    }
   }
   return out;
 }

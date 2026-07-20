@@ -42,6 +42,7 @@ app.post('/api/parse', requireUser, async (c) => {
     supa.from('profiles').select('*').eq('user_id', userId).single(),
     supa.from('tasks').select('id,title').in('status', ['inbox', 'today']).limit(50),
   ]);
+  if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
 
   const { data: dump } = await supa.from('dumps')
     .insert({ user_id: userId, raw_text: text, source })
@@ -78,9 +79,10 @@ app.post('/api/plan', requireUser, async (c) => {
     supa.from('tasks').select('*')
       .eq('status', 'today').eq('scheduled_date', date),
   ]);
+  if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
   if (!tasks?.length) return c.json({ error: 'Немає задач на цей день — додай через дамп або Inbox' }, 400);
 
-  const taskList = tasks.map((t) =>
+  const taskList = (tasks ?? []).map((t) =>
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв` +
     (t.deadline ? ` | час/дедлайн: ${t.deadline}` : '') +
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
@@ -115,11 +117,12 @@ app.post('/api/replan', requireUser, async (c) => {
     supa.from('tasks').select('*').eq('scheduled_date', date),
     supa.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
   ]);
+  if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
   const current = plans?.[0];
   if (!current) return c.json({ error: 'Спершу склади план' }, 400);
 
   const forecast = await getForecast(profile.city);
-  const taskList = tasks!.map((t) =>
+  const taskList = (tasks ?? []).map((t) =>
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
     (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
   const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}\n\nНове обмеження: ${constraint}`;
@@ -219,12 +222,24 @@ app.post('/api/telegram/webhook', async (c) => {
 app.post('/api/account/wipe', requireUser, async (c) => {
   const userId = c.get('userId');
   const db = adminClient();
+  let hadError = false;
   for (const table of ['notifications', 'task_items', 'plans', 'tasks', 'dumps'] as const) {
-    await db.from(table).delete().eq('user_id', userId);
+    const { error } = await db.from(table).delete().eq('user_id', userId);
+    if (error) {
+      hadError = true;
+      console.error(`account/wipe: failed to delete from ${table}`, error);
+    }
   }
-  await db.from('profiles').update({
+  const { error: profileError } = await db.from('profiles').update({
     rules_text: '', telegram_chat_id: null, telegram_link_code: null,
+    name: '', city: '', work_hours: { start: '09:00', end: '18:00' },
+    energy_window: 'morning', has_car: false, travel_minutes: 30, daily_kcal_target: null,
   }).eq('user_id', userId);
+  if (profileError) {
+    hadError = true;
+    console.error('account/wipe: failed to reset profile', profileError);
+  }
+  if (hadError) return c.json({ error: 'Не всі дані вдалося видалити, спробуй ще раз' }, 500);
   return c.json({ ok: true });
 });
 
