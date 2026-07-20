@@ -33,7 +33,11 @@ async function notifyOnce(
 ): Promise<void> {
   const { error } = await db.from('notifications')
     .insert({ user_id: userId, kind, dedup_key: key, payload: { text } });
-  if (!error) await sendTelegram(chatId, text); // error = duplicate → вже слали
+  if (error && error.code !== '23505') {
+    console.error('notifyOnce insert error', error);
+    return;
+  }
+  if (!error) await sendTelegram(chatId, text);
 }
 
 export async function runCron(): Promise<{ users: number }> {

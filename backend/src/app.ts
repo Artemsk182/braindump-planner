@@ -200,7 +200,7 @@ app.post('/api/telegram/webhook', async (c) => {
 });
 
 app.post('/internal/cron', async (c) => {
-  if (c.req.header('x-cron-secret') !== process.env.CRON_SECRET) return c.json({ ok: false }, 401);
+  if (!process.env.CRON_SECRET || c.req.header('x-cron-secret') !== process.env.CRON_SECRET) return c.json({ ok: false }, 401);
   const r = await runCron();
   return c.json({ ok: true, ...r });
 });
