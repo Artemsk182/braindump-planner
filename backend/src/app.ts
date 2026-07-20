@@ -7,6 +7,8 @@ import { ParseResultSchema, PlanResultSchema, ReplanResultSchema } from './lib/s
 import { buildParseSystem, buildPlanSystem, buildReplanSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
+import { adminClient } from './lib/supabase.js';
+import { sendTelegram } from './lib/telegram.js';
 
 type Vars = {
   userId: string;
@@ -132,4 +134,60 @@ app.post('/api/replan', requireUser, async (c) => {
     weather_snapshot: forecast,
   }).select().single();
   return c.json({ ...plan, changes: result.changes });
+});
+
+app.post('/api/telegram/webhook', async (c) => {
+  if (c.req.header('X-Telegram-Bot-Api-Secret-Token') !== process.env.TELEGRAM_WEBHOOK_SECRET)
+    return c.json({ ok: false }, 401);
+  const update = await c.req.json();
+  const msg = update.message;
+  if (!msg?.text) return c.json({ ok: true });
+  const chatId = msg.chat.id as number;
+  const text = (msg.text as string).trim();
+  const db = adminClient();
+
+  if (text === '/start') {
+    await sendTelegram(chatId, 'Привіт! Введи код звʼязки з додатка (Налаштування → Telegram).');
+    return c.json({ ok: true });
+  }
+
+  const { data: linked } = await db.from('profiles').select('*').eq('telegram_chat_id', chatId).maybeSingle();
+
+  if (!linked) {
+    const { data: byCode } = await db.from('profiles').select('*').eq('telegram_link_code', text).maybeSingle();
+    if (byCode) {
+      await db.from('profiles').update({ telegram_chat_id: chatId, telegram_link_code: null }).eq('user_id', byCode.user_id);
+      await sendTelegram(chatId, '✅ Звʼязано! Тепер кидай сюди думки — я перетворю їх на задачі.');
+    } else {
+      await sendTelegram(chatId, 'Не впізнаю. Введи код звʼязки з додатка (Налаштування → Telegram).');
+    }
+    return c.json({ ok: true });
+  }
+
+  // capture: parse + insert від імені юзера (service role)
+  const userId = linked.user_id as string;
+  const { data: existing } = await db.from('tasks').select('id,title').eq('user_id', userId).in('status', ['inbox', 'today']).limit(50);
+  const { data: dump } = await db.from('dumps').insert({ user_id: userId, raw_text: text, source: 'telegram' }).select().single();
+  const system = buildParseSystem(linked, existing ?? [], new Date().toISOString());
+  try {
+    const result = await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result');
+    await db.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
+    const fresh = result.tasks.filter((t) => !t.duplicate_of);
+    if (fresh.length) {
+      await db.from('tasks').insert(fresh.map((t) => ({
+        user_id: userId, dump_id: dump!.id, title: t.title, type: t.type, priority: t.priority,
+        estimate_min: t.estimate_min, deadline: t.deadline, tags: t.tags,
+        is_outdoor: t.is_outdoor, is_important: t.is_important, bring_items: t.bring_items,
+        status: t.today ? 'today' : 'inbox',
+        scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+      })));
+      await sendTelegram(chatId, `📥 Додав:\n${fresh.map((t) => `• ${t.title} (P${t.priority}, ${t.estimate_min} хв)`).join('\n')}`);
+    } else {
+      await sendTelegram(chatId, result.message ?? 'Не знайшов задач у повідомленні 🤔');
+    }
+  } catch {
+    await db.from('dumps').update({ status: 'failed' }).eq('id', dump!.id);
+    await sendTelegram(chatId, 'Щось пішло не так, спробуй ще раз.');
+  }
+  return c.json({ ok: true });
 });

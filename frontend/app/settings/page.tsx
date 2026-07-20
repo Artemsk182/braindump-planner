@@ -64,6 +64,23 @@ export default function Settings() {
             onChange={(e) => setP({ ...p, rules_text: e.target.value })} /></label>
         <button onClick={save} className="w-full rounded-xl bg-blue-600 p-3 font-semibold text-white">Зберегти</button>
         {savedAt && <p className="text-center text-xs text-green-600">Збережено {savedAt}</p>}
+        <div className="rounded-xl border p-3">
+          <p className="mb-1 text-sm font-semibold">Telegram</p>
+          {p.telegram_chat_id ? (
+            <p className="text-sm text-green-600">✅ Підключено</p>
+          ) : p.telegram_link_code ? (
+            <p className="text-sm">Надішли боту <b>@braindump_planner_bot</b> код: <b className="text-lg">{p.telegram_link_code}</b></p>
+          ) : (
+            <button className="rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-white"
+              onClick={async () => {
+                const code = String(Math.floor(100000 + Math.random() * 900000));
+                await supabase.from('profiles').update({ telegram_link_code: code }).eq('user_id', p.user_id);
+                setP({ ...p, telegram_link_code: code });
+              }}>
+              Підключити Telegram
+            </button>
+          )}
+        </div>
         <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
           className="w-full rounded-xl border p-3 text-gray-500">Вийти</button>
       </main>
