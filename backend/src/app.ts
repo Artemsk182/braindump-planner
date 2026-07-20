@@ -216,6 +216,18 @@ app.post('/api/telegram/webhook', async (c) => {
   }
 });
 
+app.post('/api/account/wipe', requireUser, async (c) => {
+  const userId = c.get('userId');
+  const db = adminClient();
+  for (const table of ['notifications', 'task_items', 'plans', 'tasks', 'dumps'] as const) {
+    await db.from(table).delete().eq('user_id', userId);
+  }
+  await db.from('profiles').update({
+    rules_text: '', telegram_chat_id: null, telegram_link_code: null,
+  }).eq('user_id', userId);
+  return c.json({ ok: true });
+});
+
 app.post('/internal/cron', async (c) => {
   if (!process.env.CRON_SECRET || c.req.header('x-cron-secret') !== process.env.CRON_SECRET) return c.json({ ok: false }, 401);
   const r = await runCron();

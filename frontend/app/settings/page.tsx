@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
 import { supabase } from '@/lib/supabase';
+import { api } from '@/lib/api';
 
 interface Profile {
   user_id: string; name: string; city: string;
@@ -83,6 +84,16 @@ export default function Settings() {
         </div>
         <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
           className="w-full rounded-xl border p-3 text-gray-500">Вийти</button>
+        <button className="w-full rounded-xl border border-red-300 p-3 text-red-600"
+          onClick={async () => {
+            if (!confirm('Видалити ВСІ ваші задачи, плани й дампи? Це незворотно.')) return;
+            await api('/api/account/wipe', { method: 'POST', body: '{}' });
+            alert('Дані видалено');
+            location.reload();
+          }}>
+          🗑 Видалити всі мої дані
+        </button>
+        <a href="/privacy" className="block text-center text-xs text-gray-400 underline">Політика приватності</a>
       </main>
       <TabBar />
     </AuthGate>
