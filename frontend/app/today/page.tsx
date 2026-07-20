@@ -1,0 +1,98 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import AuthGate from '@/components/AuthGate';
+import TabBar from '@/components/TabBar';
+import Timeline from '@/components/Timeline';
+import { api } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+import type { Plan, Task } from '@/lib/types';
+
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+export default function Today() {
+  const [plan, setPlan] = useState<Plan | null>(null);
+  const [tasks, setTasks] = useState<Record<string, Task>>({});
+  const [stale, setStale] = useState<Task[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    const date = todayStr();
+    const [{ data: plans }, { data: ts }, { data: old }] = await Promise.all([
+      supabase.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
+      supabase.from('tasks').select('*').eq('scheduled_date', date),
+      supabase.from('tasks').select('*').eq('status', 'today').lt('scheduled_date', date),
+    ]);
+    setPlan((plans?.[0] as Plan) ?? null);
+    setTasks(Object.fromEntries(((ts as Task[]) ?? []).map((t) => [t.id, t])));
+    setStale((old as Task[]) ?? []);
+  }, []);
+
+  useEffect(() => {
+    const date = todayStr();
+    Promise.all([
+      supabase.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
+      supabase.from('tasks').select('*').eq('scheduled_date', date),
+      supabase.from('tasks').select('*').eq('status', 'today').lt('scheduled_date', date),
+    ]).then(([{ data: plans }, { data: ts }, { data: old }]) => {
+      setPlan((plans?.[0] as Plan) ?? null);
+      setTasks(Object.fromEntries(((ts as Task[]) ?? []).map((t) => [t.id, t])));
+      setStale((old as Task[]) ?? []);
+    });
+  }, []);
+
+  async function makePlan() {
+    setBusy(true); setErr('');
+    try { await api<Plan>('/api/plan', { method: 'POST', body: JSON.stringify({ date: todayStr() }) }); await load(); }
+    catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleDone(id: string, done: boolean) {
+    setTasks((m) => ({ ...m, [id]: { ...m[id], status: done ? 'done' : 'today' } }));
+    await supabase.from('tasks').update({ status: done ? 'done' : 'today' }).eq('id', id);
+  }
+
+  async function pullStale() {
+    await supabase.from('tasks').update({ scheduled_date: todayStr() })
+      .eq('status', 'today').lt('scheduled_date', todayStr());
+    await load();
+  }
+
+  return (
+    <AuthGate>
+      <main className="mx-auto max-w-md space-y-3 p-4 pb-24">
+        <h1 className="text-xl font-bold">Сьогодні</h1>
+        {stale.length > 0 && (
+          <div className="rounded-xl bg-amber-50 p-3 text-sm">
+            З минулих днів лишилось {stale.length} невиконаних.
+            <button onClick={pullStale} className="ml-2 font-semibold text-amber-700 underline">Перенести на сьогодні</button>
+          </div>
+        )}
+        <button onClick={makePlan} disabled={busy}
+          className="w-full rounded-xl bg-blue-600 p-4 font-semibold text-white disabled:opacity-40">
+          {busy ? 'AI планує…' : plan ? 'Перескласти план ✨' : 'Сплануй мій день ✨'}
+        </button>
+        {err && <p className="text-sm text-red-600">{err}</p>}
+        {plan && (
+          <>
+            {plan.explanation && <p className="rounded-xl bg-blue-50 p-3 text-sm">{plan.explanation}</p>}
+            <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} />
+            {plan.overflow.length > 0 && (
+              <div className="rounded-xl border border-dashed p-3">
+                <p className="mb-1 text-sm font-semibold text-gray-500">Не влізло сьогодні:</p>
+                {plan.overflow.map((o) => (
+                  <p key={o.task_id} className="text-sm text-gray-600">
+                    • {tasks[o.task_id]?.title ?? '—'} <span className="text-gray-400">({o.reason})</span>
+                  </p>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+        {!plan && <p className="pt-8 text-center text-gray-400">Плану ще немає — натисни кнопку ✨</p>}
+      </main>
+      <TabBar />
+    </AuthGate>
+  );
+}
