@@ -67,6 +67,13 @@ export default function Today() {
     await supabase.from('tasks').update({ status: done ? 'done' : 'today' }).eq('id', id);
   }
 
+  async function editSlot(i: number, start: string, end: string) {
+    if (!plan) return;
+    const slots = plan.slots.map((s, k) => (k === i ? { ...s, start, end } : s));
+    setPlan({ ...plan, slots });
+    await supabase.from('plans').update({ slots }).eq('id', plan.id);
+  }
+
   async function pullStale() {
     await supabase.from('tasks').update({ scheduled_date: todayStr() })
       .eq('status', 'today').lt('scheduled_date', todayStr());
@@ -91,7 +98,7 @@ export default function Today() {
         {plan && (
           <>
             {plan.explanation && <p className="rounded-xl bg-blue-50 p-3 text-sm">{plan.explanation}</p>}
-            <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} />
+            <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} onEditSlot={editSlot} />
             {plan.overflow.length > 0 && (
               <div className="rounded-xl border border-dashed p-3">
                 <p className="mb-1 text-sm font-semibold text-gray-500">Не влізло сьогодні:</p>
