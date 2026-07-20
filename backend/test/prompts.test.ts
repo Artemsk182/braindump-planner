@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildParseSystem } from '../src/lib/prompts.js';
+import { buildParseSystem, buildPlanSystem } from '../src/lib/prompts.js';
 
 describe('buildParseSystem', () => {
   const profile = {
@@ -12,5 +12,16 @@ describe('buildParseSystem', () => {
     expect(s).toContain('корпоратив — без авто');
     expect(s).toContain('Купити ліки');
     expect(s).toContain('2026-07-20');
+  });
+});
+
+describe('buildPlanSystem', () => {
+  it('mentions energy window and honesty rule', () => {
+    const s = buildPlanSystem({
+      name: 'A', city: 'Kyiv', work_hours: { start: '09:00', end: '18:00' },
+      energy_window: 'morning', has_car: true, travel_minutes: 30, rules_text: '',
+    }, '2026-07-20', '');
+    expect(s).toContain('morning');
+    expect(s).toContain('overflow');
   });
 });
