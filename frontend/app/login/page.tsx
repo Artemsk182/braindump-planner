@@ -38,6 +38,7 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-4 text-center text-xs text-stone-400">Закритий доступ · демо-акаунт видається окремо</p>
+      <a href="/about" className="mt-2 text-center text-sm font-medium text-indigo-600">Що це? →</a>
     </main>
   );
 }

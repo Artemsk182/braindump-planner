@@ -13,16 +13,18 @@ export default function TabBar() {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto mb-3 flex w-fit items-center gap-1 rounded-full border border-stone-200/60 bg-white/90 p-1.5 shadow-lg shadow-stone-900/5 backdrop-blur">
+      <div className="mx-auto mb-4 flex w-fit items-center gap-1 rounded-full border border-white/10 bg-stone-900/90 p-2 shadow-2xl shadow-stone-900/40 backdrop-blur-md">
         {tabs.map((t) => {
           const active = path === t.href;
           return (
             <Link key={t.href} href={t.href}
-              className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-colors ${
-                active ? 'bg-indigo-600 font-semibold text-white' : 'text-stone-500 hover:bg-stone-100'
+              className={`flex items-center gap-1.5 rounded-full px-4 py-2.5 text-sm transition-all ${
+                active
+                  ? 'bg-indigo-500 font-semibold text-white shadow-lg shadow-indigo-500/40'
+                  : 'text-stone-400 hover:text-stone-200'
               }`}>
               <span>{t.icon}</span>
-              <span className={active ? '' : 'hidden min-[400px]:inline'}>{t.label}</span>
+              <span className={active ? '' : 'hidden'}>{t.label}</span>
             </Link>
           );
         })}
