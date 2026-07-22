@@ -32,7 +32,8 @@ const roadmap = [
   { icon: '①', title: 'Зараз — ви тут', text: 'План дня, покупки з КБЖУ, Telegram-асистент.', current: true },
   { icon: '②', title: 'Запаси', text: 'Додаток знає, що є вдома і що докупити — ніщо не летить у смітник.', current: false },
   { icon: '③', title: 'Автозамовлення', text: 'Продукти замовляються онлайн самі.', current: false },
-  { icon: '④', title: 'Повний асистент', text: 'Побут, запис авто на сервіс, планування відпусток.', current: false },
+  { icon: '④', title: 'Сімʼя', text: 'Спільний простір: домашні задачі видно всім, можна перехопити таску одне в одного.', current: false },
+  { icon: '⑤', title: 'Асистент, який вчиться і діє', text: 'Калібрує оцінки з твоїх реальних днів, сам збирає зобовʼязання з пошти й календаря, сам записує/бронює/замовляє.', current: false },
 ];
 
 export default function About() {
@@ -102,7 +103,9 @@ export default function About() {
       {/* OKR */}
       <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Ціль продукту (OKR)</h2>
       <div className="mt-3 rounded-2xl bg-slate-900 p-5 text-white shadow-lg">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Objective</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400">North Star</p>
+        <p className="mt-1 text-base font-semibold leading-snug">Повернути людині 5+ годин на тиждень · 0 забутих зобовʼязань</p>
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Objective</p>
         <p className="mt-1 text-lg font-semibold leading-snug">Хаос у голові → реалістичний план дня за хвилину</p>
         <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Key Results</p>
         <div className="mt-2 space-y-2.5">

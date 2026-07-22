@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   UserRound, HeartPulse, MapPin, Send, Search, LogOut, Trash2, X, Check,
-  Home, Building2, Dumbbell, School, ShoppingCart,
+  Home, Building2, Dumbbell, School, ShoppingCart, BookOpen,
 } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
@@ -286,6 +286,10 @@ export default function Settings() {
           )}
         </div>
 
+        <a href="/story"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white p-3 text-slate-500 shadow-sm transition active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          <BookOpen size={16} /> Про додаток
+        </a>
         <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
           className="flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white p-3 text-slate-500 shadow-sm transition active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
           <LogOut size={16} /> Вийти
