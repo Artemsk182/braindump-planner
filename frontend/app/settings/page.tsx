@@ -31,17 +31,17 @@ export default function Settings() {
     setSavedAt(new Date().toLocaleTimeString());
   }
 
-  const field = 'mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 outline-none focus:border-indigo-400 focus:bg-white';
-  if (!p) return <AuthGate><div className="p-10 text-center text-stone-400">Завантаження…</div></AuthGate>;
+  const field = 'mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800';
+  if (!p) return <AuthGate><div className="p-10 text-center text-stone-400 dark:text-stone-500">Завантаження…</div></AuthGate>;
   return (
     <AuthGate>
       <main className="mx-auto max-w-md space-y-4 px-4 pb-28 pt-8">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Профіль</h1>
-          <p className="mt-0.5 text-sm text-stone-500">AI планує день, спираючись на ці дані</p>
+          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">AI планує день, спираючись на ці дані</p>
         </div>
 
-        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm">
+        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <label className="block text-sm font-medium">Імʼя
             <input className={field} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
           <label className="block text-sm font-medium">Місто (для погоди)
@@ -60,7 +60,7 @@ export default function Settings() {
               <option value="morning">Ранок</option><option value="afternoon">День</option><option value="evening">Вечір</option>
             </select></label>
           <div className="flex items-end gap-3">
-            <label className="flex h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 text-sm font-medium">
+            <label className="flex h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 text-sm font-medium dark:border-stone-700 dark:bg-stone-800">
               <input type="checkbox" checked={p.has_car} onChange={(e) => setP({ ...p, has_car: e.target.checked })} /> 🚗 Маю авто
             </label>
             <label className="block flex-1 text-sm font-medium">Дорога, хв
@@ -75,16 +75,16 @@ export default function Settings() {
             className="w-full rounded-xl bg-indigo-600 p-3 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
             Зберегти
           </button>
-          {savedAt && <p className="text-center text-xs text-emerald-600">✓ Збережено {savedAt}</p>}
+          {savedAt && <p className="text-center text-xs text-emerald-600 dark:text-emerald-400">✓ Збережено {savedAt}</p>}
         </div>
 
-        <div className="rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm">
+        <div className="rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <p className="mb-1.5 text-sm font-semibold">💬 Telegram</p>
           {p.telegram_chat_id ? (
-            <p className="text-sm text-emerald-600">✅ Підключено — бот кидає задачі в Inbox і шле нагадування</p>
+            <p className="text-sm text-emerald-600 dark:text-emerald-400">✅ Підключено — бот кидає задачі у Вхідні і шле нагадування</p>
           ) : p.telegram_link_code ? (
             <p className="text-sm">Надішли боту <b>@braindump_planner_bot</b> код:{' '}
-              <b className="rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-lg tracking-wider">{p.telegram_link_code}</b></p>
+              <b className="rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-lg tracking-wider dark:bg-stone-800">{p.telegram_link_code}</b></p>
           ) : (
             <button className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 transition active:scale-[0.98]"
               onClick={async () => {
@@ -98,8 +98,8 @@ export default function Settings() {
         </div>
 
         <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
-          className="w-full rounded-2xl border border-stone-200 bg-white p-3 text-stone-500 shadow-sm transition active:scale-[0.98]">Вийти</button>
-        <button className="w-full rounded-2xl border border-red-200 bg-red-50/50 p-3 text-red-600 transition active:scale-[0.98]"
+          className="w-full rounded-2xl border border-stone-200 bg-white p-3 text-stone-500 shadow-sm transition active:scale-[0.98] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">Вийти</button>
+        <button className="w-full rounded-2xl border border-red-200 bg-red-50/50 p-3 text-red-600 transition active:scale-[0.98] dark:border-red-900 dark:bg-red-950/30 dark:text-red-400"
           onClick={async () => {
             if (!confirm('Видалити ВСІ ваші задачі, плани й дампи? Це незворотно.')) return;
             try {
@@ -112,7 +112,7 @@ export default function Settings() {
           }}>
           🗑 Видалити всі мої дані
         </button>
-        <a href="/privacy" className="block text-center text-xs text-stone-400 underline">Політика приватності</a>
+        <a href="/privacy" className="block text-center text-xs text-stone-400 underline dark:text-stone-500">Політика приватності</a>
       </main>
       <TabBar />
     </AuthGate>

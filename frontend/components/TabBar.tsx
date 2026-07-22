@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 
 const tabs = [
   { href: '/capture', icon: '🎙', label: 'Дамп' },
-  { href: '/inbox', icon: '📥', label: 'Inbox' },
+  { href: '/inbox', icon: '📥', label: 'Вхідні' },
   { href: '/today', icon: '📅', label: 'Сьогодні' },
   { href: '/settings', icon: '⚙️', label: 'Профіль' },
 ];

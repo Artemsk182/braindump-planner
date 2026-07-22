@@ -84,18 +84,18 @@ export default function Inbox() {
   return (
     <AuthGate>
       <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight">Inbox</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Вхідні</h1>
         {message && (
-          <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950">
+          <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
             <span className="shrink-0">✨</span><p>{message}</p>
           </div>
         )}
         {pending.length > 0 && (
           <>
-            <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400">AI розібрав — перевір і підтверди</p>
+            <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">AI розібрав — перевір і підтверди</p>
             {pending.map((t) => (
               <div key={t._tmp}>
-                {t.duplicate_of && <p className="mb-1 pl-1 text-xs text-amber-600">⚠️ Схоже на наявну задачу</p>}
+                {t.duplicate_of && <p className="mb-1 pl-1 text-xs text-amber-600 dark:text-amber-500">⚠️ Схоже на наявну задачу</p>}
                 <TaskCard task={t as unknown as Task}
                   onChange={(p) => patchPending(t._tmp, p)}
                   onDelete={() => setPending((x) => x.filter((y) => y._tmp !== t._tmp))} />
@@ -105,11 +105,11 @@ export default function Inbox() {
               className="w-full rounded-2xl bg-indigo-600 p-3.5 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
               Підтвердити {pending.length} задач ✓
             </button>
-            {confirmError && <p className="text-center text-sm text-red-600">{confirmError}</p>}
+            {confirmError && <p className="text-center text-sm text-red-600 dark:text-red-400">{confirmError}</p>}
           </>
         )}
         {saved.length > 0 && (
-          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Беклог</p>
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Беклог</p>
         )}
         {saved.map((t) => (
           <TaskCard key={t.id} task={t}
@@ -119,7 +119,7 @@ export default function Inbox() {
         {saved.length === 0 && pending.length === 0 && !message && (
           <div className="pt-10 text-center">
             <p className="text-4xl">📥</p>
-            <p className="mt-2 text-stone-400">Порожньо. Кинь дамп на вкладці 🎙</p>
+            <p className="mt-2 text-stone-400 dark:text-stone-500">Порожньо. Кинь дамп на вкладці 🎙</p>
           </div>
         )}
       </main>
