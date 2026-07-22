@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Sparkles, RefreshCw, MessageCircleQuestion, Moon, CalendarDays } from 'lucide-react';
+import { Sparkles, RefreshCw, MessageCircleQuestion, Moon, CalendarDays, CheckSquare, CalendarClock, ShoppingCart, Clock } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import RecordButton from '@/components/RecordButton';
 import TabBar from '@/components/TabBar';
@@ -208,19 +208,39 @@ export default function Today() {
         )}
 
         {!plan && dayTasks.length > 0 && (
-          <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
-              {isPast ? 'Задачі цього дня' : 'Заплановано на цей день'}
+          <>
+            <p className="pt-1 text-sm font-bold">
+              {isPast ? 'Задачі цього дня' : 'Заплановано'} <span className="font-semibold text-slate-400 dark:text-slate-500">({dayTasks.length})</span>
             </p>
-            {dayTasks.map((t) => (
-              <label key={t.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-                <input type="checkbox" checked={t.status === 'done'} className="h-4.5 w-4.5"
-                  onChange={(e) => toggleDone(t.id, e.target.checked)} />
-                <span className={t.status === 'done' ? 'text-slate-300 line-through dark:text-slate-600' : 'text-slate-700 dark:text-slate-300'}>{t.title}</span>
-                <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">{t.estimate_min} хв</span>
-              </label>
-            ))}
-          </div>
+            <div className="space-y-2">
+              {dayTasks.map((t) => {
+                const done = t.status === 'done';
+                const TypeIcon = t.type === 'meeting' ? CalendarClock : t.type === 'grocery' ? ShoppingCart : CheckSquare;
+                return (
+                  <div key={t.id}
+                    className={`flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${done ? 'opacity-50' : ''}`}>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sky-950 dark:bg-slate-800 dark:text-slate-200">
+                      <TypeIcon size={18} />
+                    </span>
+                    <button type="button" onClick={() => setOpenTaskId(t.id)} className="w-0 min-w-0 flex-1 text-left">
+                      <p className={`truncate text-sm font-semibold ${done ? 'line-through' : ''}`}>{t.title}</p>
+                      <p className="mt-0.5 flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500">
+                        <span className="flex items-center gap-1"><Clock size={12} /> {t.estimate_min} хв</span>
+                        {t.deadline && (
+                          <span className="flex items-center gap-1"><CalendarClock size={12} /> {t.deadline.slice(11, 16)}</span>
+                        )}
+                        {t.is_important && (
+                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">важлива</span>
+                        )}
+                      </p>
+                    </button>
+                    <input type="checkbox" checked={done} className="h-6 w-6 shrink-0 rounded-lg"
+                      onChange={(e) => toggleDone(t.id, e.target.checked)} />
+                  </div>
+                );
+              })}
+            </div>
+          </>
         )}
 
         {!plan && dayTasks.length === 0 && (
