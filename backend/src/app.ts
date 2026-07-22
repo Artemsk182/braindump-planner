@@ -128,7 +128,7 @@ app.post('/api/plan', requireUser, async (c) => {
     (t.deadline ? ` | час/дедлайн: ${t.deadline}` : '') +
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
 
-  const forecast = await getForecast(profile.city);
+  const forecast = await getForecast(profile.city, date);
   const system = buildPlanSystem(profile, date, weatherLine(forecast));
   const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}`, PlanResultSchema, 'plan_result');
 
@@ -162,7 +162,7 @@ app.post('/api/replan', requireUser, async (c) => {
   const current = plans?.[0];
   if (!current) return c.json({ error: 'Спершу склади план' }, 400);
 
-  const forecast = await getForecast(profile.city);
+  const forecast = await getForecast(profile.city, date);
   const taskList = (tasks ?? []).map((t) =>
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
     (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
