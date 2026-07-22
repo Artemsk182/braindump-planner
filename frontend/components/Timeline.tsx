@@ -12,10 +12,11 @@ const kindLabel = { buffer: '⏳ Буфер', travel: '🚗 Дорога', meal:
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-export default function Timeline({ plan, tasks, onToggleDone, onEditSlot }: {
+export default function Timeline({ plan, tasks, onToggleDone, onEditSlot, onOpenTask }: {
   plan: Plan; tasks: Record<string, Task>;
   onToggleDone: (taskId: string, done: boolean) => void;
   onEditSlot: (index: number, start: string, end: string) => void;
+  onOpenTask?: (taskId: string) => void;
 }) {
   const [editing, setEditing] = useState<number | null>(null);
   const [range, setRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
@@ -59,9 +60,16 @@ export default function Timeline({ plan, tasks, onToggleDone, onEditSlot }: {
                 </button>
               )}
               <div className="min-w-0 flex-1">
-                <p className={`truncate font-medium ${done ? 'line-through' : ''}`}>
-                  {t ? t.title : kindLabel[s.kind as keyof typeof kindLabel] ?? s.kind}
-                </p>
+                {t && onOpenTask ? (
+                  <button type="button" onClick={() => onOpenTask(t.id)}
+                    className={`block w-full truncate text-left font-medium ${done ? 'line-through' : ''}`}>
+                    {t.title}
+                  </button>
+                ) : (
+                  <p className={`truncate font-medium ${done ? 'line-through' : ''}`}>
+                    {t ? t.title : kindLabel[s.kind as keyof typeof kindLabel] ?? s.kind}
+                  </p>
+                )}
                 {s.note && <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{s.note}</p>}
               </div>
               {t && (

@@ -1,9 +1,91 @@
 'use client';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/lib/supabase';
 import type { Task } from '@/lib/types';
 import GroceryChecklist from './GroceryChecklist';
+import RecordButton from './RecordButton';
 
 const prioDot = { 1: 'bg-red-500', 2: 'bg-amber-400', 3: 'bg-stone-300' } as const;
 const typeIcon = { task: '✅', meeting: '📅', grocery: '🛒' } as const;
+
+interface Note { id: string; text: string; source: 'web_text' | 'web_voice'; created_at: string }
+
+function fmtTime(iso: string) {
+  const d = new Date(iso);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mo = String(d.getMonth() + 1).padStart(2, '0');
+  return `${hh}:${mm} ${dd}.${mo}`;
+}
+
+function TaskNotes({ taskId }: { taskId: string }) {
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [voiceUsed, setVoiceUsed] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.from('task_notes').select('*').eq('task_id', taskId).order('created_at', { ascending: true })
+      .then(({ data }) => setNotes((data as Note[]) ?? []));
+  }, [taskId]);
+
+  async function addNote() {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const uid = userData.user?.id;
+      if (!uid) return;
+      const source: Note['source'] = voiceUsed ? 'web_voice' : 'web_text';
+      const { data, error } = await supabase.from('task_notes')
+        .insert({ task_id: taskId, user_id: uid, text: trimmed, source })
+        .select('*').single();
+      if (!error && data) {
+        setNotes((xs) => [...xs, data as Note]);
+        setText('');
+        setVoiceUsed(false);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 border-t border-stone-100 pt-2.5 dark:border-stone-800">
+      <button onClick={() => setOpen((o) => !o)}
+        className="text-sm font-medium text-stone-500 transition-colors hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200">
+        📝 Нотатки ({notes.length})
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {notes.length > 0 && (
+            <div className="space-y-1.5">
+              {notes.map((n) => (
+                <div key={n.id} className="rounded-xl bg-stone-50 px-2.5 py-1.5 text-sm dark:bg-stone-800">
+                  <p className="text-stone-700 dark:text-stone-300">{n.text}</p>
+                  <p className="mt-0.5 text-[11px] text-stone-400 dark:text-stone-500">{fmtTime(n.created_at)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-900"
+              value={text} placeholder="Нова нотатка…"
+              onChange={(e) => { setText(e.target.value); setVoiceUsed(false); }} />
+            <RecordButton size="md" onText={(t) => { setText((c) => (c ? c + ' ' : '') + t); setVoiceUsed(true); }} />
+          </div>
+          <button onClick={addNote} disabled={busy || !text.trim()}
+            className="w-full rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:bg-stone-700">
+            Додати
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function TaskCard({ task, onChange, onDelete }: {
   task: Task;
@@ -50,6 +132,7 @@ export default function TaskCard({ task, onChange, onDelete }: {
         </div>
       )}
       {task.type === 'grocery' && task.id && <GroceryChecklist task={task} />}
+      {task.id && <TaskNotes taskId={task.id} />}
     </div>
   );
 }

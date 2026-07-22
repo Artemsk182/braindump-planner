@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AuthGate from '@/components/AuthGate';
 import RecordButton from '@/components/RecordButton';
 import TabBar from '@/components/TabBar';
+import TaskSheet from '@/components/TaskSheet';
 import Timeline from '@/components/Timeline';
 import WeekStrip from '@/components/WeekStrip';
 import { api } from '@/lib/api';
@@ -24,6 +25,7 @@ export default function Today() {
   const [err, setErr] = useState('');
   const [constraint, setConstraint] = useState('');
   const [changes, setChanges] = useState<string[]>([]);
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   const isToday = date === todayStr();
   const isPast = date < todayStr();
@@ -81,6 +83,21 @@ export default function Today() {
     await supabase.from('plans').update({ slots }).eq('id', plan.id);
   }
 
+  const patchFields = ['title', 'priority', 'estimate_min', 'deadline', 'status', 'scheduled_date'] as const;
+
+  async function patchTask(id: string, patch: Partial<Task>) {
+    const clean: Partial<Task> = {};
+    for (const k of patchFields) if (k in patch) (clean as Record<string, unknown>)[k] = patch[k];
+    setTasks((m) => (m[id] ? { ...m, [id]: { ...m[id], ...clean } } : m));
+    await supabase.from('tasks').update(clean).eq('id', id);
+  }
+
+  async function deleteTask(id: string) {
+    setOpenTaskId(null);
+    await supabase.from('tasks').delete().eq('id', id);
+    await load(date);
+  }
+
   async function pullStale() {
     await supabase.from('tasks').update({ scheduled_date: todayStr() })
       .eq('status', 'today').lt('scheduled_date', todayStr());
@@ -128,7 +145,7 @@ export default function Today() {
                 <p>{plan.explanation}</p>
               </div>
             )}
-            <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} onEditSlot={editSlot} />
+            <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} onEditSlot={editSlot} onOpenTask={setOpenTaskId} />
             {plan.overflow.length > 0 && (
               <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/50 p-3.5 dark:border-stone-700 dark:bg-stone-900/50">
                 <p className="mb-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400">Не влізло</p>
@@ -188,6 +205,12 @@ export default function Today() {
           </div>
         )}
       </main>
+      {openTaskId && tasks[openTaskId] && (
+        <TaskSheet task={tasks[openTaskId]}
+          onChange={(patch) => patchTask(openTaskId, patch)}
+          onDelete={() => deleteTask(openTaskId)}
+          onClose={() => setOpenTaskId(null)} />
+      )}
       <TabBar />
     </AuthGate>
   );
