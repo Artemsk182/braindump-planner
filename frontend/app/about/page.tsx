@@ -28,6 +28,13 @@ const krs = [
   { kr: 'Пуш «час виїжджати» приходить вчасно', target: '± 2 хв' },
 ];
 
+const roadmap = [
+  { icon: '①', title: 'Зараз — ви тут', text: 'План дня, покупки з КБЖУ, Telegram-асистент.', current: true },
+  { icon: '②', title: 'Запаси', text: 'Додаток знає, що є вдома і що докупити — ніщо не летить у смітник.', current: false },
+  { icon: '③', title: 'Автозамовлення', text: 'Продукти замовляються онлайн самі.', current: false },
+  { icon: '④', title: 'Повний асистент', text: 'Побут, запис авто на сервіс, планування відпусток.', current: false },
+];
+
 export default function About() {
   return (
     <main className="mx-auto max-w-md px-5 pb-16 pt-14">
@@ -106,6 +113,49 @@ export default function About() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Куди ми йдемо */}
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Куди ми йдемо</h2>
+      <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+        Мріяв про особистого асистента, як у мультимільярдера? Ми будуємо саме його.
+      </p>
+      <div className="mt-5 space-y-0">
+        {roadmap.map((r, i) => (
+          <div key={r.title} className="relative flex gap-3.5 pb-6 last:pb-0">
+            {i < roadmap.length - 1 && (
+              <span className="absolute left-[15px] top-8 h-full w-px bg-stone-200 dark:bg-stone-800" />
+            )}
+            <span
+              className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                r.current
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+              }`}
+            >
+              {r.icon}
+            </span>
+            <div
+              className={`flex-1 rounded-2xl border p-4 shadow-sm ${
+                r.current
+                  ? 'border-indigo-200 bg-indigo-50/70 dark:border-indigo-900 dark:bg-indigo-950/40'
+                  : 'border-stone-200/60 bg-white dark:border-stone-800 dark:bg-stone-900'
+              }`}
+            >
+              <p className={`font-semibold ${r.current ? 'text-indigo-950 dark:text-indigo-100' : ''}`}>
+                {r.title}
+                {r.current && (
+                  <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                    ви тут
+                  </span>
+                )}
+              </p>
+              <p className={`mt-1.5 text-sm leading-relaxed ${r.current ? 'text-indigo-950/70 dark:text-indigo-100/70' : 'text-stone-600 dark:text-stone-400'}`}>
+                {r.text}
+              </p>
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Футер */}

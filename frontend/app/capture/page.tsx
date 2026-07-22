@@ -4,12 +4,16 @@ import { useRouter } from 'next/navigation';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
 import RecordButton from '@/components/RecordButton';
+import Onboarding from '@/components/Onboarding';
 import { api } from '@/lib/api';
 
 export default function Capture() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => typeof window !== 'undefined' && !localStorage.getItem('onboardingSeen'),
+  );
   const router = useRouter();
 
   async function parse() {
@@ -28,6 +32,7 @@ export default function Capture() {
 
   return (
     <AuthGate>
+      {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
       <main className="mx-auto max-w-md px-4 pb-28 pt-8">
         <h1 className="text-2xl font-bold tracking-tight">Що в голові?</h1>
         <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">Вивали все підряд — задачі, зустрічі, покупки. AI розбереться.</p>
