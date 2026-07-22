@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ParseResultSchema, PlanResultSchema } from '../src/lib/schemas.js';
+import { ParseResultSchema, PlanResultSchema, IntentSchema } from '../src/lib/schemas.js';
 
 describe('ParseResultSchema', () => {
   it('accepts a valid parse result', () => {
@@ -36,5 +36,17 @@ describe('PlanResultSchema', () => {
       slots: [{ task_id: null, kind: 'task', start: '9am', end: '10:00', note: null }],
       overflow: [], explanation: '',
     })).toThrow();
+  });
+});
+
+describe('IntentSchema', () => {
+  it('accepts intent "question"', () => {
+    expect(IntentSchema.parse({ intent: 'question' }).intent).toBe('question');
+  });
+  it('accepts intent "tasks"', () => {
+    expect(IntentSchema.parse({ intent: 'tasks' }).intent).toBe('tasks');
+  });
+  it('rejects other intents', () => {
+    expect(() => IntentSchema.parse({ intent: 'other' })).toThrow();
   });
 });

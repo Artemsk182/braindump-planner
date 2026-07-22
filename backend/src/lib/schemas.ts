@@ -47,9 +47,14 @@ export const GroceryResultSchema = z.object({
   tip: z.string(),
 });
 
+export const IntentSchema = z.object({
+  intent: z.enum(['question', 'tasks']),
+});
+
 export type ParsedTask = z.infer<typeof ParsedTaskSchema>;
 export type ParseResult = z.infer<typeof ParseResultSchema>;
 export type PlanSlot = z.infer<typeof PlanSlotSchema>;
 export type PlanResult = z.infer<typeof PlanResultSchema>;
 export type ReplanResult = z.infer<typeof ReplanResultSchema>;
 export type GroceryResult = z.infer<typeof GroceryResultSchema>;
+export type Intent = z.infer<typeof IntentSchema>;
