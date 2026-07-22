@@ -9,6 +9,7 @@ const prioDot = { 1: 'bg-red-500', 2: 'bg-amber-400', 3: 'bg-stone-300' } as con
 const typeIcon = { task: '✅', meeting: '📅', grocery: '🛒' } as const;
 
 interface Note { id: string; text: string; source: 'web_text' | 'web_voice'; created_at: string }
+interface LocationOpt { id: string; name: string }
 
 function fmtTime(iso: string) {
   const d = new Date(iso);
@@ -92,6 +93,13 @@ export default function TaskCard({ task, onChange, onDelete }: {
   onChange: (patch: Partial<Task>) => void;
   onDelete: () => void;
 }) {
+  const [locations, setLocations] = useState<LocationOpt[]>([]);
+
+  useEffect(() => {
+    supabase.from('locations').select('id,name').order('created_at')
+      .then(({ data }) => setLocations((data as LocationOpt[]) ?? []));
+  }, []);
+
   return (
     <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
       <div className="flex items-start gap-2.5">
@@ -116,6 +124,14 @@ export default function TaskCard({ task, onChange, onDelete }: {
         <input type="datetime-local" className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600 outline-none dark:bg-stone-800 dark:text-stone-300"
           value={task.deadline?.slice(0, 16) ?? ''}
           onChange={(e) => onChange({ deadline: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+        {locations.length > 0 && (
+          <select value={task.location_id ?? ''}
+            onChange={(e) => onChange({ location_id: e.target.value || null })}
+            className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600 outline-none dark:bg-stone-800 dark:text-stone-300">
+            <option value="">без місця</option>
+            {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+        )}
         <label className={`ml-auto flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors ${
           task.status === 'today' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300' : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'}`}>
           <input type="checkbox" className="hidden" checked={task.status === 'today'}

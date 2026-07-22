@@ -11,7 +11,7 @@ import type { Plan, Task } from '@/lib/types';
 const mkTask = (t: Partial<Task> & { id: string; title: string }): Task => ({
   user_id: 'demo', dump_id: null, type: 'task', priority: 2, estimate_min: 30,
   deadline: null, tags: [], status: 'today', scheduled_date: null,
-  is_outdoor: false, is_important: false, bring_items: [], kbju: null, ...t,
+  is_outdoor: false, is_important: false, bring_items: [], kbju: null, location_id: null, ...t,
 });
 
 const demoTasks: Record<string, Task> = Object.fromEntries([

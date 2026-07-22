@@ -39,29 +39,42 @@ export default function Inbox() {
   const [message] = useState(() => getParsed().message);
   const [saved, setSaved] = useState<Task[]>([]);
   const [confirmError, setConfirmError] = useState('');
+  const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     supabase.from('tasks').select('*').eq('status', 'inbox').order('created_at', { ascending: false })
       .then(({ data }) => setSaved((data as Task[]) ?? []));
   }, []);
 
+  useEffect(() => {
+    supabase.from('locations').select('id,name')
+      .then(({ data }) => setLocations((data as { id: string; name: string }[]) ?? []));
+  }, []);
+
   async function confirmAll() {
     const { data: u } = await supabase.auth.getUser();
-    const rows = pending.map((t) => ({
-      title: t.title,
-      type: t.type,
-      priority: t.priority,
-      estimate_min: t.estimate_min,
-      deadline: t.deadline,
-      tags: t.tags,
-      is_outdoor: t.is_outdoor,
-      is_important: t.is_important,
-      bring_items: t.bring_items,
-      status: t.status,
-      scheduled_date: t.scheduled_date,
-      user_id: u.user!.id,
-      dump_id: dumpId,
-    }));
+    const rows = pending.map((t) => {
+      const locationName = (t as unknown as { location_name?: string | null }).location_name;
+      const location = locationName
+        ? locations.find((l) => l.name.toLowerCase() === locationName.toLowerCase())
+        : undefined;
+      return {
+        title: t.title,
+        type: t.type,
+        priority: t.priority,
+        estimate_min: t.estimate_min,
+        deadline: t.deadline,
+        tags: t.tags,
+        is_outdoor: t.is_outdoor,
+        is_important: t.is_important,
+        bring_items: t.bring_items,
+        status: t.status,
+        scheduled_date: t.scheduled_date,
+        location_id: t.location_id ?? location?.id ?? null,
+        user_id: u.user!.id,
+        dump_id: dumpId,
+      };
+    });
     const { data, error } = await supabase.from('tasks').insert(rows).select();
     if (error) {
       setConfirmError('Не вдалося зберегти задачі, спробуй ще раз');

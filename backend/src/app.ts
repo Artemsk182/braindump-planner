@@ -7,6 +7,7 @@ import { ParseResultSchema, PlanResultSchema, ReplanResultSchema, GroceryResultS
 import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem, buildAskSystem, buildIntentSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
+import { buildTravelMatrix } from './lib/routes.js';
 import { adminClient } from './lib/supabase.js';
 import { sendTelegram } from './lib/telegram.js';
 import { runCron } from './lib/cron.js';
@@ -36,6 +37,29 @@ const buildNotesBlock = async (supa: SupabaseClient, tasks: { id: string; title:
     .map((n) => `- ${titleById.get(n.task_id)}: ${n.text}`);
   if (!lines.length) return '';
   return `\n\nНотатки користувача по задачах:\n${lines.join('\n')}`;
+};
+
+// Реальний час у дорозі для задач дня: локації задач + «Дім» (якщо є) як стартова точка,
+// попарна матриця через buildTravelMatrix (OSRM з фолбеком). mode залежить від наявності авто.
+const buildTravelBlock = async (
+  supa: SupabaseClient,
+  tasks: { location_id: string | null }[],
+  hasCar: boolean,
+): Promise<string> => {
+  const taskLocIds = [...new Set(tasks.map((t) => t.location_id).filter((x): x is string => !!x))];
+  const [{ data: taskLocs }, { data: homeLocs }] = await Promise.all([
+    taskLocIds.length
+      ? supa.from('locations').select('id,name,lat,lng').in('id', taskLocIds)
+      : Promise.resolve({ data: [] as { id: string; name: string; lat: number; lng: number }[] }),
+    supa.from('locations').select('id,name,lat,lng').eq('name', 'Дім').limit(1),
+  ]);
+  const home = homeLocs?.[0];
+  const locs = [
+    ...(home ? [home] : []),
+    ...(taskLocs ?? []).filter((l) => l.id !== home?.id),
+  ];
+  if (locs.length < 2) return '';
+  return buildTravelMatrix(locs.map((l) => ({ name: l.name, lat: l.lat, lng: l.lng })), hasCar ? 'driving' : 'foot');
 };
 
 // Спільна логіка /api/ask і телеграм-роуту question-інтенту.
@@ -160,9 +184,10 @@ app.post('/api/parse', requireUser, async (c) => {
   const supa = c.get('supa');
   const userId = c.get('userId');
 
-  const [{ data: profile }, { data: existing }] = await Promise.all([
+  const [{ data: profile }, { data: existing }, { data: locations }] = await Promise.all([
     supa.from('profiles').select('*').eq('user_id', userId).single(),
     supa.from('tasks').select('id,title').in('status', ['inbox', 'today']).limit(50),
+    supa.from('locations').select('id,name'),
   ]);
   if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
 
@@ -170,13 +195,15 @@ app.post('/api/parse', requireUser, async (c) => {
     .insert({ user_id: userId, raw_text: text, source })
     .select().single();
 
-  const system = buildParseSystem(profile, existing ?? [], new Date().toISOString());
+  const locs = locations ?? [];
+  const system = buildParseSystem(profile, existing ?? [], new Date().toISOString(), locs.map((l) => ({ name: l.name })));
   const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
 
   await supa.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
 
   let inserted: unknown[] = [];
   if (insert && result.tasks.length) {
+    const locByName = new Map(locs.map((l) => [l.name.toLowerCase(), l.id]));
     const rows = result.tasks.filter((t) => !t.duplicate_of).map((t) => ({
       user_id: userId, dump_id: dump!.id, title: t.title, type: t.type,
       priority: t.priority, estimate_min: t.estimate_min, deadline: t.deadline,
@@ -184,6 +211,7 @@ app.post('/api/parse', requireUser, async (c) => {
       bring_items: t.bring_items,
       status: t.today ? 'today' : 'inbox',
       scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+      location_id: t.location_name ? (locByName.get(t.location_name.toLowerCase()) ?? null) : null,
     }));
     const { data } = await supa.from('tasks').insert(rows).select();
     inserted = data ?? [];
@@ -210,9 +238,10 @@ app.post('/api/plan', requireUser, async (c) => {
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
 
   const notesBlock = await buildNotesBlock(supa, tasks ?? []);
+  const travelBlock = await buildTravelBlock(supa, tasks ?? [], profile.has_car);
 
   const forecast = await getForecast(profile.city, date);
-  const system = buildPlanSystem(profile, date, weatherLine(forecast));
+  const system = buildPlanSystem(profile, date, weatherLine(forecast), travelBlock);
   const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}${notesBlock}`, PlanResultSchema, 'plan_result');
 
   const v = validatePlan(result);
@@ -250,10 +279,11 @@ app.post('/api/replan', requireUser, async (c) => {
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
     (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
   const notesBlock = await buildNotesBlock(supa, tasks ?? []);
+  const travelBlock = await buildTravelBlock(supa, tasks ?? [], profile.has_car);
   const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}${notesBlock}\n\nНове обмеження: ${constraint}`;
 
   const result = await parseWithSchema(MODELS.replan,
-    buildReplanSystem(profile, date, weatherLine(forecast)), user, ReplanResultSchema, 'replan_result');
+    buildReplanSystem(profile, date, weatherLine(forecast), travelBlock), user, ReplanResultSchema, 'replan_result');
   const v = validatePlan(result);
   if (!v.ok) return c.json({ error: 'Не вдалось перепланувати, спробуй переформулювати' }, 502);
 
@@ -351,19 +381,23 @@ app.post('/api/telegram/webhook', async (c) => {
 
     // capture: parse + insert від імені юзера (service role)
     const { data: existing } = await db.from('tasks').select('id,title').eq('user_id', userId).in('status', ['inbox', 'today']).limit(50);
+    const { data: locations } = await db.from('locations').select('id,name').eq('user_id', userId);
+    const locs = locations ?? [];
     const { data: dump } = await db.from('dumps').insert({ user_id: userId, raw_text: text, source: 'telegram' }).select().single();
-    const system = buildParseSystem(linked, existing ?? [], new Date().toISOString());
+    const system = buildParseSystem(linked, existing ?? [], new Date().toISOString(), locs.map((l) => ({ name: l.name })));
     try {
       const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
       await db.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
       const fresh = result.tasks.filter((t) => !t.duplicate_of);
       if (fresh.length) {
+        const locByName = new Map(locs.map((l) => [l.name.toLowerCase(), l.id]));
         await db.from('tasks').insert(fresh.map((t) => ({
           user_id: userId, dump_id: dump!.id, title: t.title, type: t.type, priority: t.priority,
           estimate_min: t.estimate_min, deadline: t.deadline, tags: t.tags,
           is_outdoor: t.is_outdoor, is_important: t.is_important, bring_items: t.bring_items,
           status: t.today ? 'today' : 'inbox',
           scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+          location_id: t.location_name ? (locByName.get(t.location_name.toLowerCase()) ?? null) : null,
         })));
         await sendTelegram(chatId, `📥 Додав:\n${fresh.map((t) => `• ${t.title} (P${t.priority}, ${t.estimate_min} хв)`).join('\n')}`);
       } else {

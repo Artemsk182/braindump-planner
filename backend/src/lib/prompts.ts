@@ -18,6 +18,7 @@ export function buildParseSystem(
   profile: ProfileCtx,
   existing: { id: string; title: string }[],
   nowIso: string,
+  locations: { name: string }[] = [],
 ): string {
   return `Ти — парсер задач. Користувач вивалює потік думок ("brain dump") українською.
 Розбий його на окремі задачі. Сьогодні: ${nowIso}. Користувач: ${profile.name}.
@@ -40,10 +41,12 @@ export function buildParseSystem(
 - Якщо в тексті немає жодної задачі — tasks: [], message: коротке дружнє пояснення українською.
 
 Наявні задачі користувача (для пошуку дублікатів):
-${existing.map((t) => `- ${t.id}: ${t.title}`).join('\n') || '(немає)'}`;
+${existing.map((t) => `- ${t.id}: ${t.title}`).join('\n') || '(немає)'}
+
+Місця користувача: ${locations.map((l) => l.name).join(', ') || '(немає)'}. Якщо задача явно повʼязана з одним із цих місць — постав location_name точно як у списку, інакше null.`;
 }
 
-export function buildPlanSystem(p: ProfileCtx, dateStr: string, weatherLine: string): string {
+export function buildPlanSystem(p: ProfileCtx, dateStr: string, weatherLine: string, travelBlock = ''): string {
   return `Ти — планувальник дня. Склади реалістичний таймлайн на ${dateStr} українською.
 ${profileBlock(p)}
 ${weatherLine}
@@ -58,16 +61,18 @@ ${weatherLine}
 - ГОЛОВНЕ — чесність: якщо сумарний час задач перевищує доступний час дня, поклади найменш пріоритетні в overflow з reason українською ("у дні лишилось N год, ця задача P3").
 - Обід ~30-60 хв як kind=meal, якщо день робочий.
 - task_id у слотах = id задачі з наданого списку; для buffer/travel/meal — null.
-- explanation: 1-3 речення — чому план саме такий (що зранку і чому, де ризики).`;
+- explanation: 1-3 речення — чому план саме такий (що зранку і чому, де ризики).
+${travelBlock ? `\nЧас дороги між місцями (хв):\n${travelBlock}\nВикористовуй ці часи для kind=travel слотів.` : ''}`;
 }
 
-export function buildReplanSystem(p: ProfileCtx, dateStr: string, weather: string): string {
+export function buildReplanSystem(p: ProfileCtx, dateStr: string, weather: string, travelBlock = ''): string {
   return `Ти — планувальник дня. Користувач має план на ${dateStr}, але обставини змінились.
 Перебудуй план з урахуванням нового обмеження користувача. Виконані задачі (done) не чіпай — залиш їхні слоти як були.
 ${profileBlock(p)}
 ${weather}
 Правила ті самі: зустрічі фіксовані, буфери перед важливими, без перетинів, чесний overflow.
-Додатково поверни changes: список коротких рядків українською — що саме змінилось відносно старого плану.`;
+Додатково поверни changes: список коротких рядків українською — що саме змінилось відносно старого плану.
+${travelBlock ? `\nЧас дороги між місцями (хв):\n${travelBlock}\nВикористовуй ці часи для kind=travel слотів.` : ''}`;
 }
 
 export function buildAskSystem(p: ProfileCtx, weather: string): string {

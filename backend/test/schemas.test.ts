@@ -7,7 +7,7 @@ describe('ParseResultSchema', () => {
       tasks: [{
         title: 'Купити ліки', type: 'task', priority: 1, estimate_min: 30,
         deadline: null, tags: ['побут'], is_outdoor: false, is_important: false,
-        today: true, duplicate_of: null, bring_items: [],
+        today: true, duplicate_of: null, bring_items: [], location_name: null,
       }],
       message: null,
     });
@@ -16,7 +16,7 @@ describe('ParseResultSchema', () => {
   it('rejects priority 5', () => {
     expect(() => ParseResultSchema.parse({
       tasks: [{ title: 'x', type: 'task', priority: 5, estimate_min: 10, deadline: null,
-        tags: [], is_outdoor: false, is_important: false, today: false, duplicate_of: null, bring_items: [] }],
+        tags: [], is_outdoor: false, is_important: false, today: false, duplicate_of: null, bring_items: [], location_name: null }],
       message: null,
     })).toThrow();
   });

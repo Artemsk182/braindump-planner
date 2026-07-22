@@ -8,6 +8,7 @@ export interface Task {
   status: TaskStatus; scheduled_date: string | null;
   is_outdoor: boolean; is_important: boolean; bring_items: string[];
   kbju: { kcal: number; protein_g: number; fat_g: number; carbs_g: number } | null;
+  location_id: string | null;
 }
 
 export interface PlanSlot {

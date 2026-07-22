@@ -14,6 +14,7 @@ export const ParsedTaskSchema = z.object({
   today: z.boolean(),
   duplicate_of: z.string().nullable(), // id наявної схожої задачі
   bring_items: z.array(z.string()),
+  location_name: z.string().nullable(), // назва місця користувача (як у списку) або null
 });
 
 export const ParseResultSchema = z.object({
