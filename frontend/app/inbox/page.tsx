@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { Sparkles, TriangleAlert, Check, Inbox as InboxIcon } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
+import AppHeader from '@/components/AppHeader';
 import TaskCard from '@/components/TaskCard';
 import { supabase } from '@/lib/supabase';
 import type { Task } from '@/lib/types';
@@ -96,33 +98,37 @@ export default function Inbox() {
 
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-8">
-        <h1 className="text-2xl font-bold tracking-tight">Вхідні</h1>
+      <AppHeader subtitle="Вхідні" />
+      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-5">
         {message && (
-          <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
-            <span className="shrink-0">✨</span><p>{message}</p>
+          <div className="flex gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+            <Sparkles size={16} className="mt-0.5 shrink-0" /><p>{message}</p>
           </div>
         )}
         {pending.length > 0 && (
           <>
-            <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">AI розібрав — перевір і підтверди</p>
+            <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">На перевірці ({pending.length})</p>
             {pending.map((t) => (
               <div key={t._tmp}>
-                {t.duplicate_of && <p className="mb-1 pl-1 text-xs text-amber-600 dark:text-amber-500">⚠️ Схоже на наявну задачу</p>}
+                {t.duplicate_of && (
+                  <p className="mb-1 flex items-center gap-1 pl-1 text-xs text-amber-600 dark:text-amber-500">
+                    <TriangleAlert size={12} /> Схоже на наявну задачу
+                  </p>
+                )}
                 <TaskCard task={t as unknown as Task}
                   onChange={(p) => patchPending(t._tmp, p)}
                   onDelete={() => setPending((x) => x.filter((y) => y._tmp !== t._tmp))} />
               </div>
             ))}
             <button onClick={confirmAll}
-              className="w-full rounded-2xl bg-indigo-600 p-3.5 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
-              Підтвердити {pending.length} задач ✓
+              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-3.5 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
+              <Check size={16} /> Підтвердити {pending.length} задач
             </button>
             {confirmError && <p className="text-center text-sm text-red-600 dark:text-red-400">{confirmError}</p>}
           </>
         )}
         {saved.length > 0 && (
-          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Беклог</p>
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Беклог ({saved.length})</p>
         )}
         {saved.map((t) => (
           <TaskCard key={t.id} task={t}
@@ -131,8 +137,8 @@ export default function Inbox() {
         ))}
         {saved.length === 0 && pending.length === 0 && !message && (
           <div className="pt-10 text-center">
-            <p className="text-4xl">📥</p>
-            <p className="mt-2 text-stone-400 dark:text-stone-500">Порожньо. Кинь дамп на вкладці 🎙</p>
+            <InboxIcon size={40} className="mx-auto text-slate-300 dark:text-slate-600" />
+            <p className="mt-2 text-slate-400 dark:text-slate-500">Порожньо. Кинь дамп на вкладці «Дамп»</p>
           </div>
         )}
       </main>

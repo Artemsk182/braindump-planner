@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Mic, Square, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 export default function RecordButton({ onText, size = 'md' }: { onText: (t: string) => void; size?: 'md' | 'lg' }) {
@@ -55,15 +56,18 @@ export default function RecordButton({ onText, size = 'md' }: { onText: (t: stri
     }
   }
 
-  const dims = size === 'lg' ? 'h-20 w-20 text-3xl' : 'h-14 w-14 text-xl';
+  const dims = size === 'lg' ? 'h-20 w-20' : 'h-14 w-14';
+  const iconSize = size === 'lg' ? 32 : 24;
   return (
     <button onClick={toggle} disabled={state === 'busy'} aria-label="Диктувати"
-      className={`${dims} shrink-0 rounded-full text-white shadow-lg transition-transform active:scale-95 ${
+      className={`${dims} flex shrink-0 items-center justify-center rounded-full text-white shadow-lg transition-transform active:scale-95 ${
         state === 'rec'
           ? 'animate-pulse bg-red-500 shadow-red-500/30 ring-4 ring-red-200'
-          : 'bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-600/30'
+          : 'bg-sky-950 shadow-sky-950/30'
       } disabled:opacity-50`}>
-      {state === 'busy' ? '…' : state === 'rec' ? '■' : '🎙'}
+      {state === 'busy' ? <Loader2 size={iconSize} className="animate-spin" />
+        : state === 'rec' ? <Square size={iconSize * 0.6} fill="currentColor" />
+        : <Mic size={iconSize} />}
     </button>
   );
 }

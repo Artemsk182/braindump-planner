@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { Sparkles, RefreshCw, MessageCircleQuestion, Moon, CalendarDays } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import RecordButton from '@/components/RecordButton';
 import TabBar from '@/components/TabBar';
+import AppHeader from '@/components/AppHeader';
 import TaskSheet from '@/components/TaskSheet';
 import Timeline from '@/components/Timeline';
 import WeekStrip from '@/components/WeekStrip';
@@ -121,31 +123,37 @@ export default function Today() {
   const doneCount = dayTasks.filter((t) => t.status === 'done').length;
   const title = isToday ? 'Сьогодні'
     : new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { weekday: 'long' });
+  const dateWords = new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+  const dateShort = new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' });
 
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-8">
-        <div>
-          <h1 className="text-2xl font-bold capitalize tracking-tight">{title}</h1>
-          <p className="mt-0.5 text-sm capitalize text-stone-500 dark:text-stone-400">
-            {new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })}
-            {isPast && dayTasks.length > 0 && ` · виконано ${doneCount} з ${dayTasks.length}`}
-          </p>
-        </div>
-
+      <AppHeader subtitle={dateWords} />
+      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-5">
         <WeekStrip selected={date} onSelect={setDate} />
+        {isPast && dayTasks.length > 0 && (
+          <p className="text-xs text-slate-400 dark:text-slate-500">Виконано {doneCount} з {dayTasks.length}</p>
+        )}
 
         {isToday && stale.length > 0 && (
-          <div className="rounded-2xl border border-amber-200/60 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-            З минулих днів лишилось {stale.length} невиконаних.
-            <button onClick={pullStale} className="ml-2 font-semibold text-amber-700 underline dark:text-amber-300">Перенести на сьогодні</button>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200/60 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <span>З минулих днів лишилось{' '}
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">{stale.length}</span>
+              {' '}невиконаних.
+            </span>
+            <button onClick={pullStale} className="shrink-0 font-semibold text-amber-700 underline dark:text-amber-300">Перенести</button>
           </div>
         )}
 
         {!isPast && (
           <button onClick={makePlan} disabled={busy}
-            className="w-full rounded-2xl bg-indigo-600 p-4 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
-            {busy ? 'AI планує…' : plan ? 'Перескласти план ✨' : isToday ? 'Сплануй мій день ✨' : 'Сплануй цей день ✨'}
+            className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-4 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
+            {busy ? 'AI планує…' : (
+              <>
+                <Sparkles size={16} />
+                {plan ? 'Перескласти план' : isToday ? 'Сплануй мій день' : 'Сплануй цей день'}
+              </>
+            )}
           </button>
         )}
         {err && <p className="text-center text-sm text-red-600 dark:text-red-400">{err}</p>}
@@ -153,35 +161,41 @@ export default function Today() {
         {plan && (
           <>
             {plan.explanation && (
-              <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
-                <span className="shrink-0">✨</span>
+              <div className="flex gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+                <Sparkles size={16} className="mt-0.5 shrink-0" />
                 <p>{plan.explanation}</p>
               </div>
             )}
+            <div className="flex items-baseline justify-between px-1">
+              <p className="text-sm font-bold capitalize text-slate-900 dark:text-slate-100">{title}, {dateShort}</p>
+              <span className="text-sm font-bold text-slate-400 dark:text-slate-500">({plan.slots.length})</span>
+            </div>
             <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} onEditSlot={editSlot} onOpenTask={setOpenTaskId} />
             {plan.overflow.length > 0 && (
-              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/50 p-3.5 dark:border-stone-700 dark:bg-stone-900/50">
-                <p className="mb-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400">Не влізло</p>
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-3.5 dark:border-slate-700 dark:bg-slate-900/50">
+                <p className="mb-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400">Не влізло</p>
                 {plan.overflow.map((o) => (
-                  <p key={o.task_id} className="py-0.5 text-sm text-stone-600 dark:text-stone-400">
-                    • {tasks[o.task_id]?.title ?? '—'} <span className="text-stone-400 dark:text-stone-500">({o.reason})</span>
+                  <p key={o.task_id} className="py-0.5 text-sm text-slate-600 dark:text-slate-400">
+                    • {tasks[o.task_id]?.title ?? '—'} <span className="text-slate-400 dark:text-slate-500">({o.reason})</span>
                   </p>
                 ))}
               </div>
             )}
             {!isPast && (
-              <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-                <p className="mb-2 text-sm font-semibold">Щось змінилось?</p>
+              <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+                  <RefreshCw size={14} /> Щось змінилось?
+                </p>
                 <div className="flex items-center gap-2">
-                  <input className="w-0 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
+                  <input className="w-0 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-sm outline-none focus:border-sky-700 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800"
                     value={constraint}
                     placeholder="Напр.: зустрічі 14–16, без важкого"
                     onChange={(e) => setConstraint(e.target.value)} />
                   <RecordButton onText={(t) => setConstraint((c) => (c ? c + ' ' : '') + t)} />
                 </div>
                 <button onClick={replan} disabled={busy || !constraint.trim()}
-                  className="mt-2.5 w-full rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:bg-stone-700">
-                  Перепланувати 🔁
+                  className="mt-2.5 w-full rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:border dark:border-white/10">
+                  Перепланувати
                 </button>
                 {changes.length > 0 && (
                   <ul className="mt-2.5 space-y-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
@@ -194,16 +208,16 @@ export default function Today() {
         )}
 
         {!plan && dayTasks.length > 0 && (
-          <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">
+          <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
               {isPast ? 'Задачі цього дня' : 'Заплановано на цей день'}
             </p>
             {dayTasks.map((t) => (
-              <label key={t.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm hover:bg-stone-50 dark:hover:bg-stone-800">
+              <label key={t.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1.5 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
                 <input type="checkbox" checked={t.status === 'done'} className="h-4.5 w-4.5"
                   onChange={(e) => toggleDone(t.id, e.target.checked)} />
-                <span className={t.status === 'done' ? 'text-stone-300 line-through dark:text-stone-600' : 'text-stone-700 dark:text-stone-300'}>{t.title}</span>
-                <span className="ml-auto text-xs text-stone-400 dark:text-stone-500">{t.estimate_min} хв</span>
+                <span className={t.status === 'done' ? 'text-slate-300 line-through dark:text-slate-600' : 'text-slate-700 dark:text-slate-300'}>{t.title}</span>
+                <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">{t.estimate_min} хв</span>
               </label>
             ))}
           </div>
@@ -211,30 +225,33 @@ export default function Today() {
 
         {!plan && dayTasks.length === 0 && (
           <div className="pt-8 text-center">
-            <p className="text-4xl">{isPast ? '🌙' : '🗓'}</p>
-            <p className="mt-2 text-stone-400 dark:text-stone-500">
-              {isPast ? 'Цього дня задач не було' : isToday ? 'Плану ще немає — натисни кнопку ✨' : 'На цей день поки нічого не заплановано'}
+            {isPast ? <Moon size={36} className="mx-auto text-slate-300 dark:text-slate-600" />
+              : <CalendarDays size={36} className="mx-auto text-slate-300 dark:text-slate-600" />}
+            <p className="mt-2 text-slate-400 dark:text-slate-500">
+              {isPast ? 'Цього дня задач не було' : isToday ? 'Плану ще немає — натисни кнопку вище' : 'На цей день поки нічого не заплановано'}
             </p>
           </div>
         )}
 
-        <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <p className="mb-2 text-sm font-semibold">🤔 Запитай про свій графік</p>
+        <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+            <MessageCircleQuestion size={14} /> Запитай про свій графік
+          </p>
           <div className="flex items-center gap-2">
-            <input className="w-0 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
+            <input className="w-0 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-sm outline-none focus:border-sky-700 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800"
               value={question}
               placeholder="Напр.: що в мене завтра?"
               onChange={(e) => setQuestion(e.target.value)} />
             <RecordButton onText={(t) => setQuestion((q) => (q ? q + ' ' : '') + t)} />
           </div>
           <button onClick={ask} disabled={askBusy || !question.trim()}
-            className="mt-2.5 w-full rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:bg-stone-700">
+            className="mt-2.5 w-full rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:border dark:border-white/10">
             {askBusy ? 'Думаю…' : 'Запитати'}
           </button>
           {askErr && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-400">{askErr}</p>}
           {answer && (
-            <div className="mt-2.5 flex gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
-              <span className="shrink-0">✨</span>
+            <div className="mt-2.5 flex gap-2.5 rounded-xl border border-sky-100 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-100">
+              <Sparkles size={16} className="mt-0.5 shrink-0" />
               <p>{answer}</p>
             </div>
           )}

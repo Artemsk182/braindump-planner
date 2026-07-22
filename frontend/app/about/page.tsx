@@ -40,75 +40,75 @@ export default function About() {
     <main className="mx-auto max-w-md px-5 pb-16 pt-14">
       {/* Hero */}
       <div className="text-center">
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-4xl shadow-lg shadow-indigo-600/30">🧠</div>
+        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-sky-950 text-4xl shadow-lg shadow-sky-950/30">🧠</div>
         <h1 className="text-3xl font-bold tracking-tight">BrainDump Planner</h1>
-        <p className="mt-2 text-lg text-stone-500 dark:text-stone-400">Вивали з голови — отримай реалістичний день</p>
+        <p className="mt-2 text-lg text-slate-500 dark:text-slate-400">Вивали з голови — отримай реалістичний день</p>
         <Link href="/login"
-          className="mt-6 inline-block rounded-2xl bg-indigo-600 px-8 py-3.5 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+          className="mt-6 inline-block rounded-full bg-sky-950 px-8 py-3.5 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
           Спробувати →
         </Link>
       </div>
 
       {/* Проблема */}
-      <h2 className="mt-14 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Проблема</h2>
+      <h2 className="mt-14 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Проблема</h2>
       <div className="mt-3 space-y-2.5">
         {pains.map((p) => (
-          <div key={p.icon} className="flex items-center gap-3 rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <div key={p.icon} className="flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <span className="text-xl">{p.icon}</span>
-            <p className="text-sm text-stone-700 dark:text-stone-300">{p.text}</p>
+            <p className="text-sm text-slate-700 dark:text-slate-300">{p.text}</p>
           </div>
         ))}
       </div>
 
       {/* Як працює */}
-      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Як працює</h2>
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Як працює</h2>
       <div className="mt-3 space-y-2.5">
         {steps.map((s, i) => (
-          <div key={s.name} className="rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <div key={s.name} className="rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-lg dark:bg-indigo-950/40">{s.icon}</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-lg dark:bg-sky-950/40">{s.icon}</span>
               <p className="font-semibold">{i + 1}. {s.name}</p>
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-stone-600 dark:text-stone-400">{s.text}</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{s.text}</p>
           </div>
         ))}
       </div>
 
       {/* AI */}
-      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">AI — основа продукту, не декор</h2>
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">AI — основа продукту, не декор</h2>
       <div className="mt-3 grid grid-cols-1 gap-2.5">
         {ai.map((a) => (
-          <div key={a.name} className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-950/40">
-            <p className="font-semibold text-indigo-950 dark:text-indigo-100">{a.icon} {a.name}</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-indigo-950/70 dark:text-indigo-100/70">{a.text}</p>
+          <div key={a.name} className="rounded-2xl border border-sky-100 bg-sky-50/50 p-4 dark:border-sky-900 dark:bg-sky-950/40">
+            <p className="font-semibold text-sky-950 dark:text-sky-100">{a.icon} {a.name}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-sky-950/70 dark:text-sky-100/70">{a.text}</p>
           </div>
         ))}
       </div>
 
       {/* Для кого */}
-      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Для кого</h2>
-      <div className="mt-3 rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-        <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Для кого</h2>
+      <div className="mt-3 rounded-2xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
           Для зайнятих людей, у яких робота, зустрічі й побут впереміш, а телефон — завжди в руці.
           Застосунок знає твій контекст і планує під тебе:
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {['🌅 пік енергії зранку', '🚗 з авто / без', '🕘 робочі години', '🍷 корпоратив → без авто', '🌧 погода для прогулянок', '🥗 КБЖУ покупок'].map((t) => (
-            <span key={t} className="rounded-full bg-stone-100 px-3 py-1.5 text-xs text-stone-600 dark:bg-stone-800 dark:text-stone-300">{t}</span>
+            <span key={t} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">{t}</span>
           ))}
         </div>
       </div>
 
       {/* OKR */}
-      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Ціль продукту (OKR)</h2>
-      <div className="mt-3 rounded-2xl bg-stone-900 p-5 text-white shadow-lg">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-stone-400">Objective</p>
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Ціль продукту (OKR)</h2>
+      <div className="mt-3 rounded-2xl bg-slate-900 p-5 text-white shadow-lg">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Objective</p>
         <p className="mt-1 text-lg font-semibold leading-snug">Хаос у голові → реалістичний план дня за хвилину</p>
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-stone-400">Key Results</p>
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Key Results</p>
         <div className="mt-2 space-y-2.5">
           {krs.map((k) => (
             <div key={k.kr} className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-2.5 last:border-0 last:pb-0">
-              <p className="text-sm text-stone-300">{k.kr}</p>
+              <p className="text-sm text-slate-300">{k.kr}</p>
               <p className="shrink-0 font-mono text-sm font-semibold text-emerald-400">{k.target}</p>
             </div>
           ))}
@@ -116,21 +116,21 @@ export default function About() {
       </div>
 
       {/* Куди ми йдемо */}
-      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Куди ми йдемо</h2>
-      <p className="mt-3 text-sm leading-relaxed text-stone-600 dark:text-stone-400">
+      <h2 className="mt-12 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Куди ми йдемо</h2>
+      <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
         Мріяв про особистого асистента, як у мультимільярдера? Ми будуємо саме його.
       </p>
       <div className="mt-5 space-y-0">
         {roadmap.map((r, i) => (
           <div key={r.title} className="relative flex gap-3.5 pb-6 last:pb-0">
             {i < roadmap.length - 1 && (
-              <span className="absolute left-[15px] top-8 h-full w-px bg-stone-200 dark:bg-stone-800" />
+              <span className="absolute left-[15px] top-8 h-full w-px bg-slate-200 dark:bg-slate-800" />
             )}
             <span
               className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                 r.current
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                  : 'bg-stone-100 text-stone-500 dark:bg-stone-800 dark:text-stone-400'
+                  ? 'bg-sky-950 text-white shadow-md shadow-sky-950/30'
+                  : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
               }`}
             >
               {r.icon}
@@ -138,19 +138,19 @@ export default function About() {
             <div
               className={`flex-1 rounded-2xl border p-4 shadow-sm ${
                 r.current
-                  ? 'border-indigo-200 bg-indigo-50/70 dark:border-indigo-900 dark:bg-indigo-950/40'
-                  : 'border-stone-200/60 bg-white dark:border-stone-800 dark:bg-stone-900'
+                  ? 'border-sky-200 bg-sky-50/70 dark:border-sky-900 dark:bg-sky-950/40'
+                  : 'border-slate-200/60 bg-white dark:border-slate-800 dark:bg-slate-900'
               }`}
             >
-              <p className={`font-semibold ${r.current ? 'text-indigo-950 dark:text-indigo-100' : ''}`}>
+              <p className={`font-semibold ${r.current ? 'text-sky-950 dark:text-sky-100' : ''}`}>
                 {r.title}
                 {r.current && (
-                  <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                  <span className="ml-2 rounded-full bg-sky-950 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                     ви тут
                   </span>
                 )}
               </p>
-              <p className={`mt-1.5 text-sm leading-relaxed ${r.current ? 'text-indigo-950/70 dark:text-indigo-100/70' : 'text-stone-600 dark:text-stone-400'}`}>
+              <p className={`mt-1.5 text-sm leading-relaxed ${r.current ? 'text-sky-950/70 dark:text-sky-100/70' : 'text-slate-600 dark:text-slate-400'}`}>
                 {r.text}
               </p>
             </div>
@@ -161,13 +161,13 @@ export default function About() {
       {/* Футер */}
       <div className="mt-12 text-center">
         <Link href="/login"
-          className="inline-block rounded-2xl bg-indigo-600 px-8 py-3.5 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+          className="inline-block rounded-full bg-sky-950 px-8 py-3.5 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
           Спробувати →
         </Link>
-        <p className="mt-5 text-xs leading-relaxed text-stone-400 dark:text-stone-500">
+        <p className="mt-5 text-xs leading-relaxed text-slate-400 dark:text-slate-500">
           Next.js + Hono на Vercel · Supabase (EU) · OpenAI · Open-Meteo · Telegram Bot API
         </p>
-        <p className="mt-1 text-xs text-stone-400 dark:text-stone-500">
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
           Закритий доступ: демо-акаунт надається разом із поданням · <Link href="/privacy" className="underline">Приватність</Link>
         </p>
       </div>

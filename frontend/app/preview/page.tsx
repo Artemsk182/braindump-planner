@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import Timeline from '@/components/Timeline';
 import TaskCard from '@/components/TaskCard';
 import TabBar from '@/components/TabBar';
@@ -46,27 +47,27 @@ export default function Preview() {
     <main className="mx-auto max-w-md space-y-4 px-4 pb-28 pt-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Дизайн-вітрина</h1>
-        <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">Мок-дані · компоненти наживо</p>
+        <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Мок-дані · компоненти наживо</p>
       </div>
 
-      <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Таймлайн дня</p>
-      <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
-        <span className="shrink-0">✨</span>
+      <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Таймлайн дня</p>
+      <div className="flex gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+        <Sparkles size={16} className="mt-0.5 shrink-0" />
         <p>{plan.explanation}</p>
       </div>
       <Timeline plan={plan} tasks={tasks}
         onToggleDone={(id, done) => setTasks((m) => ({ ...m, [id]: { ...m[id], status: done ? 'done' : 'today' } }))}
         onEditSlot={(i, start, end) => setPlan((p) => ({ ...p, slots: p.slots.map((s, k) => (k === i ? { ...s, start, end } : s)) }))} />
-      <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/50 p-3.5 dark:border-stone-700 dark:bg-stone-900/50">
-        <p className="mb-1.5 text-sm font-semibold text-stone-500 dark:text-stone-400">Не влізло сьогодні</p>
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-3.5 dark:border-slate-700 dark:bg-slate-900/50">
+        <p className="mb-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400">Не влізло сьогодні</p>
         {plan.overflow.map((o) => (
-          <p key={o.task_id} className="py-0.5 text-sm text-stone-600 dark:text-stone-400">
-            • {tasks[o.task_id]?.title} <span className="text-stone-400 dark:text-stone-500">({o.reason})</span>
+          <p key={o.task_id} className="py-0.5 text-sm text-slate-600 dark:text-slate-400">
+            • {tasks[o.task_id]?.title} <span className="text-slate-400 dark:text-slate-500">({o.reason})</span>
           </p>
         ))}
       </div>
 
-      <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400 dark:text-stone-500">Картка задачі (Вхідні)</p>
+      <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Картка задачі (Вхідні)</p>
       <TaskCard task={card} onChange={(p) => setCard((c) => ({ ...c, ...p }))} onDelete={() => {}} />
 
       <TabBar />

@@ -12,6 +12,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       else setReady(true);
     });
   }, [router]);
-  if (!ready) return <div className="p-8 text-center text-gray-400 dark:text-stone-500">Завантаження…</div>;
+  if (!ready) return <div className="p-8 text-center text-slate-400 dark:text-slate-500">Завантаження…</div>;
   return <>{children}</>;
 }

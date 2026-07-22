@@ -1,8 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  UserRound, HeartPulse, MapPin, Send, Search, LogOut, Trash2, X, Check,
+  Home, Building2, Dumbbell, School, ShoppingCart,
+} from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
+import AppHeader from '@/components/AppHeader';
 import { supabase } from '@/lib/supabase';
 import { api } from '@/lib/api';
 
@@ -18,15 +23,15 @@ interface Profile {
 interface Location { id: string; user_id: string; name: string; address: string; lat: number; lng: number }
 interface GeocodeOption { display_name: string; lat: number; lon: number }
 
-function locationEmoji(name: string): string {
+function LocationIcon({ name, size = 16 }: { name: string; size?: number }) {
   const n = name.toLowerCase();
-  if (n.includes('дім') || n.includes('дом') || n.includes('квартир')) return '🏠';
-  if (n.includes('робот') || n.includes('офіс')) return '🏢';
-  if (n.includes('зал') || n.includes('спорт') || n.includes('трену')) return '🏋️';
-  if (n.includes('школ') || n.includes('садок') || n.includes('універ')) return '🏫';
-  if (n.includes('лікар') || n.includes('клінік')) return '🏥';
-  if (n.includes('магазин') || n.includes('маркет')) return '🛒';
-  return '📍';
+  if (n.includes('дім') || n.includes('дом') || n.includes('квартир')) return <Home size={size} />;
+  if (n.includes('робот') || n.includes('офіс')) return <Building2 size={size} />;
+  if (n.includes('зал') || n.includes('спорт') || n.includes('трену')) return <Dumbbell size={size} />;
+  if (n.includes('школ') || n.includes('садок') || n.includes('універ')) return <School size={size} />;
+  if (n.includes('лікар') || n.includes('клінік')) return <HeartPulse size={size} />;
+  if (n.includes('магазин') || n.includes('маркет')) return <ShoppingCart size={size} />;
+  return <MapPin size={size} />;
 }
 
 export default function Settings() {
@@ -104,17 +109,21 @@ export default function Settings() {
     await supabase.from('locations').delete().eq('id', id);
   }
 
-  const field = 'mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800';
-  if (!p) return <AuthGate><div className="p-10 text-center text-stone-400 dark:text-stone-500">Завантаження…</div></AuthGate>;
+  const field = 'mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 outline-none focus:border-sky-700 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800';
+  if (!p) return (
+    <AuthGate>
+      <AppHeader subtitle="Профіль" />
+      <div className="p-10 text-center text-slate-400 dark:text-slate-500">Завантаження…</div>
+    </AuthGate>
+  );
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md space-y-4 px-4 pb-28 pt-8">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Профіль</h1>
-          <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">AI планує день, спираючись на ці дані</p>
-        </div>
+      <AppHeader subtitle="Профіль" />
+      <main className="mx-auto max-w-md space-y-4 px-4 pb-28 pt-5">
+        <p className="text-sm text-slate-500 dark:text-slate-400">AI планує день, спираючись на ці дані</p>
 
-        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+        <div className="space-y-3 rounded-3xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="flex items-center gap-1.5 text-sm font-semibold"><UserRound size={16} /> Основні дані</p>
           <label className="block text-sm font-medium">Імʼя
             <input className={field} value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>
           <label className="block text-sm font-medium">Місто (для погоди)
@@ -133,8 +142,8 @@ export default function Settings() {
               <option value="morning">Ранок</option><option value="afternoon">День</option><option value="evening">Вечір</option>
             </select></label>
           <div className="flex items-end gap-3">
-            <label className="flex h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 text-sm font-medium dark:border-stone-700 dark:bg-stone-800">
-              <input type="checkbox" checked={p.has_car} onChange={(e) => setP({ ...p, has_car: e.target.checked })} /> 🚗 Маю авто
+            <label className="flex h-11 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-800">
+              <input type="checkbox" checked={p.has_car} onChange={(e) => setP({ ...p, has_car: e.target.checked })} /> Маю авто
             </label>
             <label className="block flex-1 text-sm font-medium">Дорога, хв
               <input type="number" className={field} value={p.travel_minutes}
@@ -145,14 +154,18 @@ export default function Settings() {
               placeholder="Напр.: якщо корпоратив — без авто; спорт не пізніше 20:00"
               onChange={(e) => setP({ ...p, rules_text: e.target.value })} /></label>
           <button onClick={save}
-            className="w-full rounded-xl bg-indigo-600 p-3 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+            className="w-full rounded-full bg-sky-950 p-3 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
             Зберегти
           </button>
-          {savedAt && <p className="text-center text-xs text-emerald-600 dark:text-emerald-400">✓ Збережено {savedAt}</p>}
+          {savedAt && (
+            <p className="flex items-center justify-center gap-1 text-center text-xs text-emerald-600 dark:text-emerald-400">
+              <Check size={12} /> Збережено {savedAt}
+            </p>
+          )}
         </div>
 
-        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <p className="text-sm font-semibold">⚖️ Тіло і ціль</p>
+        <div className="space-y-3 rounded-3xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="flex items-center gap-1.5 text-sm font-semibold"><HeartPulse size={16} /> Тіло і ціль</p>
           <div className="flex gap-2">
             <label className="block flex-1 text-sm font-medium">Стать
               <select className={field} value={p.sex ?? ''}
@@ -194,33 +207,37 @@ export default function Settings() {
             <input type="number" className={field} value={p.daily_kcal_target ?? ''}
               onChange={(e) => setP({ ...p, daily_kcal_target: e.target.value ? Number(e.target.value) : null })} /></label>
           <button onClick={calcKbju}
-            className="w-full rounded-xl border border-indigo-200 bg-indigo-50 p-2.5 text-sm font-semibold text-indigo-700 transition active:scale-[0.98] dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">
+            className="w-full rounded-full border border-slate-200 bg-white p-2.5 text-sm font-semibold text-slate-600 transition active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
             Розрахувати КБЖУ
           </button>
           <button onClick={save}
-            className="w-full rounded-xl bg-indigo-600 p-3 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+            className="w-full rounded-full bg-sky-950 p-3 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
             Зберегти
           </button>
         </div>
 
-        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <p className="text-sm font-semibold">📍 Мої місця</p>
+        <div className="space-y-3 rounded-3xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="flex items-center gap-1.5 text-sm font-semibold"><MapPin size={16} /> Мої місця</p>
           {locations.length > 0 && (
             <div className="space-y-1">
               {locations.map((loc) => (
-                <div key={loc.id} className="flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 dark:bg-stone-800">
-                  <span>{locationEmoji(loc.name)}</span>
+                <div key={loc.id} className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sky-950 dark:bg-slate-700 dark:text-slate-200">
+                    <LocationIcon name={loc.name} size={14} />
+                  </span>
                   <div className="w-0 min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{loc.name}</p>
-                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">{loc.address}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">{loc.address}</p>
                   </div>
-                  <button onClick={() => deleteLocation(loc.id)}
-                    className="shrink-0 rounded-lg px-2 py-1 text-stone-400 transition hover:bg-stone-200 hover:text-red-600 dark:hover:bg-stone-700 dark:hover:text-red-400">✕</button>
+                  <button onClick={() => deleteLocation(loc.id)} aria-label="Видалити місце"
+                    className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200 hover:text-red-600 dark:hover:bg-slate-700 dark:hover:text-red-400">
+                    <X size={14} />
+                  </button>
                 </div>
               ))}
             </div>
           )}
-          <div className="space-y-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+          <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
             <label className="block text-sm font-medium">Назва
               <input className={field} value={locName} placeholder="Напр.: Дім, Робота"
                 onChange={(e) => setLocName(e.target.value)} /></label>
@@ -228,15 +245,15 @@ export default function Settings() {
               <input className={field} value={locAddress} placeholder="Напр.: вул. Хрещатик 1, Київ"
                 onChange={(e) => setLocAddress(e.target.value)} /></label>
             <button onClick={findAddress} disabled={locBusy}
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-800">
-              {locBusy ? 'Шукаю…' : '🔍 Знайти'}
+              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40">
+              <Search size={14} /> {locBusy ? 'Шукаю…' : 'Знайти'}
             </button>
             {locError && <p className="text-xs text-red-600 dark:text-red-400">{locError}</p>}
             {locOptions.length > 0 && (
               <div className="space-y-1.5">
                 {locOptions.map((opt, i) => (
                   <button key={i} onClick={() => pickAddress(opt)}
-                    className="w-full rounded-xl border border-stone-200 bg-white p-2.5 text-left text-xs text-stone-600 transition active:scale-[0.98] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+                    className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-left text-xs text-slate-600 transition active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                     {opt.display_name}
                   </button>
                 ))}
@@ -245,15 +262,20 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
-          <p className="mb-1.5 text-sm font-semibold">💬 Telegram</p>
+        <div className="rounded-3xl border border-slate-200/60 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold"><Send size={16} /> Telegram</p>
           {p.telegram_chat_id ? (
-            <p className="text-sm text-emerald-600 dark:text-emerald-400">✅ Підключено — бот кидає задачі у Вхідні і шле нагадування</p>
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Підключено
+              </span>
+              <p className="text-sm text-slate-500 dark:text-slate-400">бот кидає задачі у Вхідні і шле нагадування</p>
+            </div>
           ) : p.telegram_link_code ? (
             <p className="text-sm">Надішли боту <b>@braindump_planner_bot</b> код:{' '}
-              <b className="rounded-lg bg-stone-100 px-2 py-0.5 font-mono text-lg tracking-wider dark:bg-stone-800">{p.telegram_link_code}</b></p>
+              <b className="rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-lg tracking-wider dark:bg-slate-800">{p.telegram_link_code}</b></p>
           ) : (
-            <button className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 transition active:scale-[0.98]"
+            <button className="rounded-full bg-sky-950 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]"
               onClick={async () => {
                 const code = String(Math.floor(100000 + Math.random() * 900000));
                 await supabase.from('profiles').update({ telegram_link_code: code }).eq('user_id', p.user_id);
@@ -265,8 +287,10 @@ export default function Settings() {
         </div>
 
         <button onClick={async () => { await supabase.auth.signOut(); router.replace('/login'); }}
-          className="w-full rounded-2xl border border-stone-200 bg-white p-3 text-stone-500 shadow-sm transition active:scale-[0.98] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">Вийти</button>
-        <button className="w-full rounded-2xl border border-red-200 bg-red-50/50 p-3 text-red-600 transition active:scale-[0.98] dark:border-red-900 dark:bg-red-950/30 dark:text-red-400"
+          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200 bg-white p-3 text-slate-500 shadow-sm transition active:scale-[0.98] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+          <LogOut size={16} /> Вийти
+        </button>
+        <button className="flex w-full items-center justify-center gap-1.5 rounded-full border border-red-200 bg-red-50/50 p-3 text-red-600 transition active:scale-[0.98] dark:border-red-900 dark:bg-red-950/30 dark:text-red-400"
           onClick={async () => {
             if (!confirm('Видалити ВСІ ваші задачі, плани й дампи? Це незворотно.')) return;
             try {
@@ -277,9 +301,9 @@ export default function Settings() {
               alert('Не вдалося видалити дані, спробуй ще раз');
             }
           }}>
-          🗑 Видалити всі мої дані
+          <Trash2 size={16} /> Видалити всі мої дані
         </button>
-        <a href="/privacy" className="block text-center text-xs text-stone-400 underline dark:text-stone-500">Політика приватності</a>
+        <a href="/privacy" className="block text-center text-xs text-slate-400 underline dark:text-slate-500">Політика приватності</a>
       </main>
       <TabBar />
     </AuthGate>

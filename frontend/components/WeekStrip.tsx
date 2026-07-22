@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Check } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
@@ -52,14 +53,18 @@ export default function WeekStrip({ selected, onSelect }: {
     .toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="rounded-3xl border border-stone-200/60 bg-white p-3 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+    <div className="rounded-3xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-2 flex items-center justify-between px-1">
         <button onClick={() => setOffset((o) => o - 1)} aria-label="Попередній тиждень"
-          className="rounded-full px-2.5 py-1 text-stone-400 hover:bg-stone-100 dark:text-stone-500 dark:hover:bg-stone-800">‹</button>
+          className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-800">
+          <ChevronLeft size={16} />
+        </button>
         <button onClick={() => { setOffset(0); onSelect(today); }}
-          className="text-sm font-semibold capitalize text-stone-600 dark:text-stone-300">{monthLabel}</button>
+          className="text-sm font-semibold capitalize text-slate-600 dark:text-slate-300">{monthLabel}</button>
         <button onClick={() => setOffset((o) => o + 1)} aria-label="Наступний тиждень"
-          className="rounded-full px-2.5 py-1 text-stone-400 hover:bg-stone-100 dark:text-stone-500 dark:hover:bg-stone-800">›</button>
+          className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 dark:text-slate-500 dark:hover:bg-slate-800">
+          <ChevronRight size={16} />
+        </button>
       </div>
       <div className="grid grid-cols-7 gap-1">
         {days.map((d, i) => {
@@ -70,16 +75,16 @@ export default function WeekStrip({ selected, onSelect }: {
           return (
             <button key={d} onClick={() => onSelect(d)}
               className={`flex flex-col items-center rounded-2xl py-2 transition-colors ${
-                isSel ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
-                  : isToday ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300'
-                  : 'text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800'}`}>
-              <span className={`text-[10px] ${isSel ? 'text-indigo-200' : 'text-stone-400 dark:text-stone-500'}`}>{DAYS[i]}</span>
+                isSel ? 'bg-sky-950 text-white shadow'
+                  : isToday ? 'border border-sky-950/20 text-sky-950 dark:border-sky-300/20 dark:text-sky-300'
+                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'}`}>
+              <span className={`text-[10px] ${isSel ? 'text-sky-200' : 'text-slate-400 dark:text-slate-500'}`}>{DAYS[i]}</span>
               <span className="text-sm font-semibold">{Number(d.slice(8, 10))}</span>
               <span className="mt-1 flex h-1.5 items-center gap-0.5">
                 {st && st.total > 0 && (allDone
-                  ? <span className={`text-[9px] leading-none ${isSel ? 'text-emerald-200' : 'text-emerald-500 dark:text-emerald-400'}`}>✓</span>
+                  ? <Check size={10} className={isSel ? 'text-emerald-200' : 'text-emerald-500 dark:text-emerald-400'} />
                   : Array.from({ length: Math.min(st.total - st.done, 3) }, (_, k) => (
-                      <span key={k} className={`h-1 w-1 rounded-full ${isSel ? 'bg-white/80' : 'bg-indigo-400 dark:bg-indigo-500'}`} />
+                      <span key={k} className={`h-1 w-1 rounded-full ${isSel ? 'bg-white/80' : 'bg-sky-600 dark:bg-sky-500'}`} />
                     )))}
               </span>
             </button>
