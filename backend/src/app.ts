@@ -18,9 +18,50 @@ type Vars = {
 
 export const app = new Hono<{ Variables: Vars }>();
 
+// Модель інколи повертає deadline: "" замість null — Postgres timestamptz це відкидає.
+const normalizeParsed = <T extends { tasks: { deadline: string | null }[] }>(r: T): T => ({
+  ...r,
+  tasks: r.tasks.map((t) => ({ ...t, deadline: t.deadline ? t.deadline : null })),
+});
+
 app.use('*', cors({ origin: (o) => o ?? '*', allowHeaders: ['Authorization', 'Content-Type'] }));
 
 app.get('/api/health', (c) => c.json({ ok: true }));
+
+app.get('/internal/diag', async (c) => {
+  if (!process.env.CRON_SECRET || c.req.header('x-cron-secret') !== process.env.CRON_SECRET) return c.json({ ok: false }, 401);
+  const out: Record<string, string | number> = {};
+  let t = Date.now();
+  try {
+    const r = await fetch('https://api.openai.com/v1/models', {
+      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    out.openai_fetch = `${r.status} in ${Date.now() - t}ms`;
+  } catch (e) { out.openai_fetch = `ERR ${String(e).slice(0, 120)}`; }
+  t = Date.now();
+  try {
+    const r = await openai.chat.completions.create(
+      { model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'ok' }], max_tokens: 3 },
+      { timeout: 20000, maxRetries: 0 },
+    );
+    out.openai_sdk = `${r.choices[0].message.content} in ${Date.now() - t}ms`;
+  } catch (e) { out.openai_sdk = `ERR ${String(e).slice(0, 160)}`; }
+  t = Date.now();
+  try {
+    const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/profiles?select=user_id&limit=1`, {
+      headers: { apikey: process.env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${process.env.SUPABASE_ANON_KEY}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    out.supa_rest = `${r.status} in ${Date.now() - t}ms`;
+  } catch (e) { out.supa_rest = `ERR ${String(e).slice(0, 120)}`; }
+  t = Date.now();
+  try {
+    const r = await parseWithSchema(MODELS.parse, 'Розбий текст на задачі.', 'купити хліб', ParseResultSchema, 'parse_result');
+    out.parse_schema = `${r.tasks.length} tasks in ${Date.now() - t}ms`;
+  } catch (e) { out.parse_schema = `ERR ${String(e).slice(0, 160)}`; }
+  return c.json(out);
+});
 
 app.get('/api/me', requireUser, (c) => c.json({ userId: c.get('userId') }));
 
@@ -49,7 +90,7 @@ app.post('/api/parse', requireUser, async (c) => {
     .select().single();
 
   const system = buildParseSystem(profile, existing ?? [], new Date().toISOString());
-  const result = await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result');
+  const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
 
   await supa.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
 
@@ -193,7 +234,7 @@ app.post('/api/telegram/webhook', async (c) => {
     const { data: dump } = await db.from('dumps').insert({ user_id: userId, raw_text: text, source: 'telegram' }).select().single();
     const system = buildParseSystem(linked, existing ?? [], new Date().toISOString());
     try {
-      const result = await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result');
+      const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
       await db.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
       const fresh = result.tasks.filter((t) => !t.duplicate_of);
       if (fresh.length) {
