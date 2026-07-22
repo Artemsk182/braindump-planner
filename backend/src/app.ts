@@ -261,7 +261,7 @@ app.post('/api/ask', requireUser, async (c) => {
 
   const forecast = await getForecast(profile.city);
   const system = buildAskSystem(profile, weatherLine(forecast));
-  const user = `Сьогодні: ${nowIso}. Питання: ${question}\n\nЗадачі:\n${taskList}\n\nПлани:\n${planList}\n\nНотатки:\n${notesList}`;
+  const user = `Сьогодні: ${today} (зараз ${nowIso.slice(11, 16)} UTC). Завтра: ${tomorrow}. Дивись на дати scheduled_date/дедлайнів, щоб не плутати дні. Питання: ${question}\n\nЗадачі:\n${taskList}\n\nПлани:\n${planList}\n\nНотатки:\n${notesList}`;
 
   try {
     const completion = await openai.chat.completions.create({
