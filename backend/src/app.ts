@@ -132,6 +132,20 @@ app.get('/internal/diag', async (c) => {
 
 app.get('/api/me', requireUser, (c) => c.json({ userId: c.get('userId') }));
 
+app.get('/api/geocode', requireUser, async (c) => {
+  const q = c.req.query('q') ?? '';
+  if (q.trim().length < 3) return c.json({ error: 'query too short' }, 400);
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'BrainDumpPlanner/1.0' } });
+    const data = await r.json() as { display_name: string; lat: string; lon: string }[];
+    return c.json(data.map((d) => ({ display_name: d.display_name, lat: parseFloat(d.lat), lon: parseFloat(d.lon) })));
+  } catch (e) {
+    console.error('geocode: failed', e);
+    return c.json({ error: 'Геокодинг недоступний, спробуй пізніше' }, 502);
+  }
+});
+
 app.post('/api/transcribe', requireUser, async (c) => {
   const form = await c.req.formData();
   const file = form.get('audio');
@@ -255,10 +269,15 @@ app.post('/api/grocery', requireUser, async (c) => {
   const { task_id } = await c.req.json<{ task_id: string }>();
   const supa = c.get('supa');
   const userId = c.get('userId');
-  const { data: task } = await supa.from('tasks').select('*').eq('id', task_id).single();
+  const [{ data: task }, { data: profile }] = await Promise.all([
+    supa.from('tasks').select('*').eq('id', task_id).single(),
+    supa.from('profiles').select('daily_kcal_target').eq('user_id', userId).single(),
+  ]);
   if (!task) return c.json({ error: 'task not found' }, 404);
 
-  const result = await parseWithSchema(MODELS.grocery, buildGrocerySystem(), task.title, GroceryResultSchema, 'grocery_result');
+  const result = await parseWithSchema(
+    MODELS.grocery, buildGrocerySystem(profile?.daily_kcal_target), task.title, GroceryResultSchema, 'grocery_result',
+  );
 
   await supa.from('task_items').delete().eq('task_id', task_id);
   await supa.from('task_items').insert(result.items.map((i) => ({

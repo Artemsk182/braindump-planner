@@ -11,6 +11,22 @@ interface Profile {
   work_hours: { start: string; end: string };
   energy_window: string; has_car: boolean; travel_minutes: number; rules_text: string;
   telegram_chat_id: number | null; telegram_link_code: string | null;
+  sex: 'm' | 'f' | null; birth_year: number | null; weight_kg: number | null; height_cm: number | null;
+  activity_level: number | null; goal: 'lose' | 'maintain' | 'gain' | null; daily_kcal_target: number | null;
+}
+
+interface Location { id: string; user_id: string; name: string; address: string; lat: number; lng: number }
+interface GeocodeOption { display_name: string; lat: number; lon: number }
+
+function locationEmoji(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('дім') || n.includes('дом') || n.includes('квартир')) return '🏠';
+  if (n.includes('робот') || n.includes('офіс')) return '🏢';
+  if (n.includes('зал') || n.includes('спорт') || n.includes('трену')) return '🏋️';
+  if (n.includes('школ') || n.includes('садок') || n.includes('універ')) return '🏫';
+  if (n.includes('лікар') || n.includes('клінік')) return '🏥';
+  if (n.includes('магазин') || n.includes('маркет')) return '🛒';
+  return '📍';
 }
 
 export default function Settings() {
@@ -18,8 +34,16 @@ export default function Settings() {
   const [savedAt, setSavedAt] = useState('');
   const router = useRouter();
 
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [locName, setLocName] = useState('');
+  const [locAddress, setLocAddress] = useState('');
+  const [locOptions, setLocOptions] = useState<GeocodeOption[]>([]);
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState('');
+
   useEffect(() => {
     supabase.from('profiles').select('*').single().then(({ data }) => setP(data as Profile));
+    supabase.from('locations').select('*').order('created_at').then(({ data }) => setLocations((data as Location[]) ?? []));
   }, []);
 
   async function save() {
@@ -27,8 +51,57 @@ export default function Settings() {
     await supabase.from('profiles').update({
       name: p.name, city: p.city, work_hours: p.work_hours, energy_window: p.energy_window,
       has_car: p.has_car, travel_minutes: p.travel_minutes, rules_text: p.rules_text,
+      sex: p.sex, birth_year: p.birth_year, weight_kg: p.weight_kg, height_cm: p.height_cm,
+      activity_level: p.activity_level, goal: p.goal, daily_kcal_target: p.daily_kcal_target,
     }).eq('user_id', p.user_id);
     setSavedAt(new Date().toLocaleTimeString());
+  }
+
+  function calcKbju() {
+    if (!p) return;
+    if (!p.sex || !p.birth_year || !p.weight_kg || !p.height_cm || !p.activity_level) {
+      alert('Заповни стать, рік народження, вагу, зріст і активність');
+      return;
+    }
+    const age = new Date().getFullYear() - p.birth_year;
+    const bmr = 10 * p.weight_kg + 6.25 * p.height_cm - 5 * age + (p.sex === 'm' ? 5 : -161);
+    let tdee = bmr * p.activity_level;
+    if (p.goal === 'lose') tdee *= 0.85;
+    else if (p.goal === 'gain') tdee *= 1.15;
+    setP({ ...p, daily_kcal_target: Math.round(tdee) });
+  }
+
+  async function findAddress() {
+    const q = (locAddress || locName).trim();
+    if (q.length < 3) { setLocError('Введи хоча б 3 символи адреси'); return; }
+    setLocBusy(true);
+    setLocError('');
+    setLocOptions([]);
+    try {
+      const opts = await api<GeocodeOption[]>(`/api/geocode?q=${encodeURIComponent(q)}`);
+      if (!opts.length) setLocError('Нічого не знайдено, спробуй іншу адресу');
+      setLocOptions(opts);
+    } catch {
+      setLocError('Геокодинг недоступний, спробуй пізніше');
+    } finally {
+      setLocBusy(false);
+    }
+  }
+
+  async function pickAddress(opt: GeocodeOption) {
+    if (!p || !locName.trim()) { setLocError('Введи назву місця'); return; }
+    const { data } = await supabase.from('locations')
+      .insert({ user_id: p.user_id, name: locName.trim(), address: opt.display_name, lat: opt.lat, lng: opt.lon })
+      .select().single();
+    if (data) setLocations((xs) => [...xs, data as Location]);
+    setLocName('');
+    setLocAddress('');
+    setLocOptions([]);
+  }
+
+  async function deleteLocation(id: string) {
+    setLocations((xs) => xs.filter((x) => x.id !== id));
+    await supabase.from('locations').delete().eq('id', id);
   }
 
   const field = 'mt-1 w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800';
@@ -76,6 +149,100 @@ export default function Settings() {
             Зберегти
           </button>
           {savedAt && <p className="text-center text-xs text-emerald-600 dark:text-emerald-400">✓ Збережено {savedAt}</p>}
+        </div>
+
+        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <p className="text-sm font-semibold">⚖️ Тіло і ціль</p>
+          <div className="flex gap-2">
+            <label className="block flex-1 text-sm font-medium">Стать
+              <select className={field} value={p.sex ?? ''}
+                onChange={(e) => setP({ ...p, sex: (e.target.value || null) as Profile['sex'] })}>
+                <option value="">—</option>
+                <option value="m">Чоловік</option>
+                <option value="f">Жінка</option>
+              </select></label>
+            <label className="block flex-1 text-sm font-medium">Рік народження
+              <input type="number" className={field} value={p.birth_year ?? ''}
+                onChange={(e) => setP({ ...p, birth_year: e.target.value ? Number(e.target.value) : null })} /></label>
+          </div>
+          <div className="flex gap-2">
+            <label className="block flex-1 text-sm font-medium">Вага, кг
+              <input type="number" className={field} value={p.weight_kg ?? ''}
+                onChange={(e) => setP({ ...p, weight_kg: e.target.value ? Number(e.target.value) : null })} /></label>
+            <label className="block flex-1 text-sm font-medium">Зріст, см
+              <input type="number" className={field} value={p.height_cm ?? ''}
+                onChange={(e) => setP({ ...p, height_cm: e.target.value ? Number(e.target.value) : null })} /></label>
+          </div>
+          <label className="block text-sm font-medium">Активність
+            <select className={field} value={p.activity_level ?? ''}
+              onChange={(e) => setP({ ...p, activity_level: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">—</option>
+              <option value="1.2">Мінімальна</option>
+              <option value="1.375">Легка (1-3 трен/тиж)</option>
+              <option value="1.55">Середня (3-5)</option>
+              <option value="1.725">Висока (6-7)</option>
+            </select></label>
+          <label className="block text-sm font-medium">Ціль
+            <select className={field} value={p.goal ?? ''}
+              onChange={(e) => setP({ ...p, goal: (e.target.value || null) as Profile['goal'] })}>
+              <option value="">—</option>
+              <option value="lose">Схуднути</option>
+              <option value="maintain">Підтримка</option>
+              <option value="gain">Набрати</option>
+            </select></label>
+          <label className="block text-sm font-medium">Денна ціль, ккал
+            <input type="number" className={field} value={p.daily_kcal_target ?? ''}
+              onChange={(e) => setP({ ...p, daily_kcal_target: e.target.value ? Number(e.target.value) : null })} /></label>
+          <button onClick={calcKbju}
+            className="w-full rounded-xl border border-indigo-200 bg-indigo-50 p-2.5 text-sm font-semibold text-indigo-700 transition active:scale-[0.98] dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">
+            Розрахувати КБЖУ
+          </button>
+          <button onClick={save}
+            className="w-full rounded-xl bg-indigo-600 p-3 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+            Зберегти
+          </button>
+        </div>
+
+        <div className="space-y-3 rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <p className="text-sm font-semibold">📍 Мої місця</p>
+          {locations.length > 0 && (
+            <div className="space-y-1">
+              {locations.map((loc) => (
+                <div key={loc.id} className="flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 dark:bg-stone-800">
+                  <span>{locationEmoji(loc.name)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{loc.name}</p>
+                    <p className="truncate text-xs text-stone-500 dark:text-stone-400">{loc.address}</p>
+                  </div>
+                  <button onClick={() => deleteLocation(loc.id)}
+                    className="shrink-0 rounded-lg px-2 py-1 text-stone-400 transition hover:bg-stone-200 hover:text-red-600 dark:hover:bg-stone-700 dark:hover:text-red-400">✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="space-y-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+            <label className="block text-sm font-medium">Назва
+              <input className={field} value={locName} placeholder="Напр.: Дім, Робота"
+                onChange={(e) => setLocName(e.target.value)} /></label>
+            <label className="block text-sm font-medium">Адреса
+              <input className={field} value={locAddress} placeholder="Напр.: вул. Хрещатик 1, Київ"
+                onChange={(e) => setLocAddress(e.target.value)} /></label>
+            <button onClick={findAddress} disabled={locBusy}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 dark:border-stone-700 dark:bg-stone-800">
+              {locBusy ? 'Шукаю…' : '🔍 Знайти'}
+            </button>
+            {locError && <p className="text-xs text-red-600 dark:text-red-400">{locError}</p>}
+            {locOptions.length > 0 && (
+              <div className="space-y-1.5">
+                {locOptions.map((opt, i) => (
+                  <button key={i} onClick={() => pickAddress(opt)}
+                    className="w-full rounded-xl border border-stone-200 bg-white p-2.5 text-left text-xs text-stone-600 transition active:scale-[0.98] dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300">
+                    {opt.display_name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="rounded-3xl border border-stone-200/60 bg-white p-4 shadow-sm dark:border-stone-800 dark:bg-stone-900">
