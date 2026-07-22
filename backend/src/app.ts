@@ -4,7 +4,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from './lib/auth.js';
 import { MODELS, openai, parseWithSchema } from './lib/openai.js';
 import { ParseResultSchema, PlanResultSchema, ReplanResultSchema, GroceryResultSchema } from './lib/schemas.js';
-import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem } from './lib/prompts.js';
+import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem, buildAskSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
 import { adminClient } from './lib/supabase.js';
@@ -213,6 +213,67 @@ app.post('/api/grocery', requireUser, async (c) => {
   })));
   await supa.from('tasks').update({ kbju: result.kbju }).eq('id', task_id);
   return c.json(result);
+});
+
+app.post('/api/ask', requireUser, async (c) => {
+  const { question } = await c.req.json<{ question: string }>();
+  if (!question?.trim()) return c.json({ error: 'question required' }, 400);
+  const supa = c.get('supa');
+  const userId = c.get('userId');
+
+  const nowIso = new Date().toISOString();
+  const today = nowIso.slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+  const [{ data: profile }, { data: activeTasks }, { data: doneTasks }, { data: plans }] = await Promise.all([
+    supa.from('profiles').select('*').eq('user_id', userId).single(),
+    supa.from('tasks').select('*').in('status', ['inbox', 'today']),
+    supa.from('tasks').select('*').eq('status', 'done').gte('scheduled_date', yesterday),
+    supa.from('plans').select('*').in('date', [today, tomorrow]).order('version', { ascending: false }),
+  ]);
+  if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
+
+  const tasks = [...(activeTasks ?? []), ...(doneTasks ?? [])];
+
+  // Для кожної дати лишаємо тільки найсвіжішу версію плану (список впорядкований version desc).
+  const latestPlans = new Map<string, { date: string; version: number; slots: unknown }>();
+  for (const p of plans ?? []) {
+    if (!latestPlans.has(p.date)) latestPlans.set(p.date, p);
+  }
+
+  const taskList = tasks.map((t) =>
+    `${t.id}|${t.title}|${t.type}|P${t.priority}|${t.estimate_min}хв|${t.deadline ?? '-'}|${t.status}|${t.scheduled_date ?? '-'}`,
+  ).join('\n') || '(немає)';
+
+  const planList = [...latestPlans.values()]
+    .map((p) => `${p.date} v${p.version}: ${JSON.stringify(p.slots)}`)
+    .join('\n') || '(немає)';
+
+  const titleById = new Map(tasks.map((t) => [t.id, t.title]));
+  const { data: notes } = tasks.length
+    ? await supa.from('task_notes').select('task_id,text').in('task_id', tasks.map((t) => t.id))
+    : { data: [] };
+  const notesList = (notes ?? [])
+    .filter((n) => titleById.has(n.task_id))
+    .map((n) => `${titleById.get(n.task_id)}: ${n.text}`)
+    .join('\n') || '(немає)';
+
+  const forecast = await getForecast(profile.city);
+  const system = buildAskSystem(profile, weatherLine(forecast));
+  const user = `Сьогодні: ${nowIso}. Питання: ${question}\n\nЗадачі:\n${taskList}\n\nПлани:\n${planList}\n\nНотатки:\n${notesList}`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: MODELS.ask,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    });
+    const answer = completion.choices[0]?.message?.content ?? '';
+    return c.json({ answer });
+  } catch (e) {
+    console.error('ask: openai call failed', e);
+    return c.json({ error: 'Не вдалося відповісти, спробуй ще раз' }, 502);
+  }
 });
 
 app.post('/api/telegram/webhook', async (c) => {

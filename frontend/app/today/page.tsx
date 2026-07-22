@@ -26,6 +26,10 @@ export default function Today() {
   const [constraint, setConstraint] = useState('');
   const [changes, setChanges] = useState<string[]>([]);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [askBusy, setAskBusy] = useState(false);
+  const [askErr, setAskErr] = useState('');
 
   const isToday = date === todayStr();
   const isPast = date < todayStr();
@@ -69,6 +73,15 @@ export default function Today() {
       setChanges(res.changes); setConstraint(''); await load(date);
     } catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
     finally { setBusy(false); }
+  }
+
+  async function ask() {
+    setAskBusy(true); setAskErr('');
+    try {
+      const res = await api<{ answer: string }>('/api/ask', { method: 'POST', body: JSON.stringify({ question }) });
+      setAnswer(res.answer);
+    } catch (e) { setAskErr(e instanceof Error ? e.message : 'Помилка'); }
+    finally { setAskBusy(false); }
   }
 
   async function toggleDone(id: string, done: boolean) {
@@ -204,6 +217,28 @@ export default function Today() {
             </p>
           </div>
         )}
+
+        <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+          <p className="mb-2 text-sm font-semibold">🤔 Запитай про свій графік</p>
+          <div className="flex items-center gap-2">
+            <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
+              value={question}
+              placeholder="Напр.: що в мене завтра?"
+              onChange={(e) => setQuestion(e.target.value)} />
+            <RecordButton onText={(t) => setQuestion((q) => (q ? q + ' ' : '') + t)} />
+          </div>
+          <button onClick={ask} disabled={askBusy || !question.trim()}
+            className="mt-2.5 w-full rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:bg-stone-700">
+            {askBusy ? 'Думаю…' : 'Запитати'}
+          </button>
+          {askErr && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-400">{askErr}</p>}
+          {answer && (
+            <div className="mt-2.5 flex gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-sm text-indigo-950 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-100">
+              <span className="shrink-0">✨</span>
+              <p>{answer}</p>
+            </div>
+          )}
+        </div>
       </main>
       {openTaskId && tasks[openTaskId] && (
         <TaskSheet task={tasks[openTaskId]}

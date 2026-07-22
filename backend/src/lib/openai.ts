@@ -10,6 +10,7 @@ export const MODELS = {
   replan: 'gpt-4o',
   grocery: 'gpt-4o-mini',
   transcribe: 'gpt-4o-transcribe',
+  ask: 'gpt-4o-mini',
 } as const;
 
 export async function parseWithSchema<S extends z.ZodTypeAny>(
