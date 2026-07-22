@@ -82,54 +82,70 @@ export default function Today() {
 
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md space-y-3 p-4 pb-24">
-        <h1 className="text-xl font-bold">Сьогодні</h1>
+      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-8">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Сьогодні</h1>
+          <p className="mt-0.5 text-sm capitalize text-stone-500">
+            {new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })}
+          </p>
+        </div>
         {stale.length > 0 && (
-          <div className="rounded-xl bg-amber-50 p-3 text-sm">
+          <div className="rounded-2xl border border-amber-200/60 bg-amber-50 p-3.5 text-sm text-amber-900">
             З минулих днів лишилось {stale.length} невиконаних.
             <button onClick={pullStale} className="ml-2 font-semibold text-amber-700 underline">Перенести на сьогодні</button>
           </div>
         )}
         <button onClick={makePlan} disabled={busy}
-          className="w-full rounded-xl bg-blue-600 p-4 font-semibold text-white disabled:opacity-40">
+          className="w-full rounded-2xl bg-indigo-600 p-4 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
           {busy ? 'AI планує…' : plan ? 'Перескласти план ✨' : 'Сплануй мій день ✨'}
         </button>
-        {err && <p className="text-sm text-red-600">{err}</p>}
+        {err && <p className="text-center text-sm text-red-600">{err}</p>}
         {plan && (
           <>
-            {plan.explanation && <p className="rounded-xl bg-blue-50 p-3 text-sm">{plan.explanation}</p>}
+            {plan.explanation && (
+              <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950">
+                <span className="shrink-0">✨</span>
+                <p>{plan.explanation}</p>
+              </div>
+            )}
             <Timeline plan={plan} tasks={tasks} onToggleDone={toggleDone} onEditSlot={editSlot} />
             {plan.overflow.length > 0 && (
-              <div className="rounded-xl border border-dashed p-3">
-                <p className="mb-1 text-sm font-semibold text-gray-500">Не влізло сьогодні:</p>
+              <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/50 p-3.5">
+                <p className="mb-1.5 text-sm font-semibold text-stone-500">Не влізло сьогодні</p>
                 {plan.overflow.map((o) => (
-                  <p key={o.task_id} className="text-sm text-gray-600">
-                    • {tasks[o.task_id]?.title ?? '—'} <span className="text-gray-400">({o.reason})</span>
+                  <p key={o.task_id} className="py-0.5 text-sm text-stone-600">
+                    • {tasks[o.task_id]?.title ?? '—'} <span className="text-stone-400">({o.reason})</span>
                   </p>
                 ))}
               </div>
             )}
-            <div className="rounded-xl border p-3">
+            <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm">
               <p className="mb-2 text-sm font-semibold">Щось змінилось?</p>
               <div className="flex items-center gap-2">
-                <input className="flex-1 rounded border p-2 text-sm" value={constraint}
+                <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white"
+                  value={constraint}
                   placeholder="Напр.: зустрічі 14–16, без важкого"
                   onChange={(e) => setConstraint(e.target.value)} />
                 <RecordButton onText={(t) => setConstraint((c) => (c ? c + ' ' : '') + t)} />
               </div>
               <button onClick={replan} disabled={busy || !constraint.trim()}
-                className="mt-2 w-full rounded-lg bg-gray-800 p-2 text-sm font-semibold text-white disabled:opacity-40">
+                className="mt-2.5 w-full rounded-xl bg-stone-900 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40">
                 Перепланувати 🔁
               </button>
               {changes.length > 0 && (
-                <ul className="mt-2 space-y-1 text-sm text-green-700">
+                <ul className="mt-2.5 space-y-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
                   {changes.map((ch, i) => <li key={i}>• {ch}</li>)}
                 </ul>
               )}
             </div>
           </>
         )}
-        {!plan && <p className="pt-8 text-center text-gray-400">Плану ще немає — натисни кнопку ✨</p>}
+        {!plan && (
+          <div className="pt-10 text-center">
+            <p className="text-4xl">🗓</p>
+            <p className="mt-2 text-stone-400">Плану ще немає — натисни кнопку ✨</p>
+          </div>
+        )}
       </main>
       <TabBar />
     </AuthGate>

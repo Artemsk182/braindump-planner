@@ -28,19 +28,26 @@ export default function Capture() {
 
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md p-4 pb-24">
-        <h1 className="mb-3 text-xl font-bold">Що в голові?</h1>
-        <textarea value={text} onChange={(e) => setText(e.target.value)}
-          rows={8} className="w-full rounded-xl border p-3"
-          placeholder="Вивали все підряд: справи, зустрічі, покупки…" />
-        <div className="mt-4 flex items-center gap-4">
-          <RecordButton onText={(t) => setText((cur) => (cur ? cur + ' ' : '') + t)} />
-          <button onClick={parse} disabled={busy || !text.trim()}
-            className="flex-1 rounded-xl bg-blue-600 p-4 font-semibold text-white disabled:opacity-40">
-            {busy ? 'AI розбирає…' : 'Розібрати ✨'}
-          </button>
+      <main className="mx-auto max-w-md px-4 pb-28 pt-8">
+        <h1 className="text-2xl font-bold tracking-tight">Що в голові?</h1>
+        <p className="mt-1 text-sm text-stone-500">Вивали все підряд — задачі, зустрічі, покупки. AI розбереться.</p>
+
+        <div className="mt-5 rounded-3xl border border-stone-200/60 bg-white p-1.5 shadow-sm">
+          <textarea value={text} onChange={(e) => setText(e.target.value)}
+            rows={7} className="w-full resize-none rounded-[1.25rem] bg-transparent p-3.5 text-[15px] leading-relaxed outline-none placeholder:text-stone-400"
+            placeholder="Завтра о 14 зустріч з Олею, купити ліки, на вечерю борщ — треба закупитись…" />
         </div>
-        {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
+
+        <div className="mt-8 flex flex-col items-center gap-2">
+          <RecordButton size="lg" onText={(t) => setText((cur) => (cur ? cur + ' ' : '') + t)} />
+          <p className="text-xs text-stone-400">натисни й диктуй</p>
+        </div>
+
+        <button onClick={parse} disabled={busy || !text.trim()}
+          className="mt-6 w-full rounded-2xl bg-indigo-600 p-4 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
+          {busy ? 'AI розбирає…' : 'Розібрати ✨'}
+        </button>
+        {err && <p className="mt-3 text-center text-sm text-red-600">{err}</p>}
       </main>
       <TabBar />
     </AuthGate>

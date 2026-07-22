@@ -32,26 +32,34 @@ export default function GroceryChecklist({ task }: { task: Task }) {
   }
 
   return (
-    <div className="mt-2 border-t pt-2">
+    <div className="mt-3 border-t border-stone-100 pt-2.5">
       {items.length === 0 ? (
         <button onClick={generate} disabled={busy}
-          className="w-full rounded-lg bg-green-600 p-2 text-sm font-semibold text-white disabled:opacity-40">
+          className="w-full rounded-xl bg-emerald-600 p-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
           {busy ? 'AI складає…' : '🛒 Скласти список'}
         </button>
       ) : (
         <>
-          {items.map((it) => (
-            <label key={it.id} className="flex items-center gap-2 py-1 text-sm">
-              <input type="checkbox" checked={it.is_bought} onChange={() => toggle(it)} />
-              <span className={it.is_bought ? 'text-gray-400 line-through' : ''}>{it.name} — {it.qty}</span>
-            </label>
-          ))}
+          <div className="space-y-0.5">
+            {items.map((it) => (
+              <label key={it.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1 py-1 text-sm transition-colors hover:bg-stone-50">
+                <input type="checkbox" className="h-4.5 w-4.5" checked={it.is_bought} onChange={() => toggle(it)} />
+                <span className={it.is_bought ? 'text-stone-300 line-through' : 'text-stone-700'}>
+                  {it.name} <span className="text-stone-400">— {it.qty}</span>
+                </span>
+              </label>
+            ))}
+          </div>
           {task.kbju && (
-            <p className="mt-1 text-xs text-gray-500">
-              КБЖУ/порція: {task.kbju.kcal} ккал · Б {task.kbju.protein_g} · Ж {task.kbju.fat_g} · В {task.kbju.carbs_g}
-            </p>
+            <div className="mt-2 flex gap-3 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-500">
+              <span className="font-semibold text-stone-700">{task.kbju.kcal} ккал</span>
+              <span>Б {task.kbju.protein_g}</span>
+              <span>Ж {task.kbju.fat_g}</span>
+              <span>В {task.kbju.carbs_g}</span>
+              <span className="ml-auto text-stone-400">на порцію</span>
+            </div>
           )}
-          {tip && <p className="mt-1 text-xs text-emerald-700">💡 {tip}</p>}
+          {tip && <p className="mt-1.5 px-1 text-xs text-emerald-700">💡 {tip}</p>}
         </>
       )}
     </div>

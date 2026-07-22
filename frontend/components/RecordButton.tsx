@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 
-export default function RecordButton({ onText }: { onText: (t: string) => void }) {
+export default function RecordButton({ onText, size = 'md' }: { onText: (t: string) => void; size?: 'md' | 'lg' }) {
   const rec = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -55,9 +55,14 @@ export default function RecordButton({ onText }: { onText: (t: string) => void }
     }
   }
 
+  const dims = size === 'lg' ? 'h-20 w-20 text-3xl' : 'h-14 w-14 text-xl';
   return (
-    <button onClick={toggle} disabled={state === 'busy'}
-      className={`h-16 w-16 rounded-full text-2xl text-white ${state === 'rec' ? 'animate-pulse bg-red-500' : 'bg-blue-600'}`}>
+    <button onClick={toggle} disabled={state === 'busy'} aria-label="Диктувати"
+      className={`${dims} shrink-0 rounded-full text-white shadow-lg transition-transform active:scale-95 ${
+        state === 'rec'
+          ? 'animate-pulse bg-red-500 shadow-red-500/30 ring-4 ring-red-200'
+          : 'bg-gradient-to-br from-indigo-500 to-indigo-700 shadow-indigo-600/30'
+      } disabled:opacity-50`}>
       {state === 'busy' ? '…' : state === 'rec' ? '■' : '🎙'}
     </button>
   );

@@ -83,34 +83,44 @@ export default function Inbox() {
 
   return (
     <AuthGate>
-      <main className="mx-auto max-w-md space-y-3 p-4 pb-24">
-        <h1 className="text-xl font-bold">Inbox</h1>
-        {message && <p className="rounded-xl bg-blue-50 p-3 text-sm">{message}</p>}
+      <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-8">
+        <h1 className="text-2xl font-bold tracking-tight">Inbox</h1>
+        {message && (
+          <div className="flex gap-2.5 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-sm text-indigo-950">
+            <span className="shrink-0">✨</span><p>{message}</p>
+          </div>
+        )}
         {pending.length > 0 && (
           <>
-            <p className="text-sm text-gray-500">AI розібрав — перевір і підтверди:</p>
+            <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400">AI розібрав — перевір і підтверди</p>
             {pending.map((t) => (
               <div key={t._tmp}>
-                {t.duplicate_of && <p className="mb-1 text-xs text-amber-600">⚠️ Схоже на наявну задачу</p>}
+                {t.duplicate_of && <p className="mb-1 pl-1 text-xs text-amber-600">⚠️ Схоже на наявну задачу</p>}
                 <TaskCard task={t as unknown as Task}
                   onChange={(p) => patchPending(t._tmp, p)}
                   onDelete={() => setPending((x) => x.filter((y) => y._tmp !== t._tmp))} />
               </div>
             ))}
-            <button onClick={confirmAll} className="w-full rounded-xl bg-green-600 p-3 font-semibold text-white">
-              Підтвердити {pending.length} задач
+            <button onClick={confirmAll}
+              className="w-full rounded-2xl bg-indigo-600 p-3.5 font-semibold text-white shadow-lg shadow-indigo-600/25 transition active:scale-[0.98]">
+              Підтвердити {pending.length} задач ✓
             </button>
-            {confirmError && <p className="text-sm text-red-600">{confirmError}</p>}
+            {confirmError && <p className="text-center text-sm text-red-600">{confirmError}</p>}
           </>
         )}
-        <p className="pt-2 text-sm text-gray-500">Беклог:</p>
+        {saved.length > 0 && (
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-stone-400">Беклог</p>
+        )}
         {saved.map((t) => (
           <TaskCard key={t.id} task={t}
             onChange={(p) => patchSaved(t.id, p)}
             onDelete={() => { setSaved((s) => s.filter((x) => x.id !== t.id)); supabase.from('tasks').delete().eq('id', t.id).then(); }} />
         ))}
         {saved.length === 0 && pending.length === 0 && !message && (
-          <p className="pt-8 text-center text-gray-400">Порожньо. Кинь дамп на вкладці 🎙</p>
+          <div className="pt-10 text-center">
+            <p className="text-4xl">📥</p>
+            <p className="mt-2 text-stone-400">Порожньо. Кинь дамп на вкладці 🎙</p>
+          </div>
         )}
       </main>
       <TabBar />

@@ -2,7 +2,7 @@
 import type { Task } from '@/lib/types';
 import GroceryChecklist from './GroceryChecklist';
 
-const prioColor = { 1: 'bg-red-100 text-red-700', 2: 'bg-yellow-100 text-yellow-700', 3: 'bg-gray-100 text-gray-600' } as const;
+const prioDot = { 1: 'bg-red-500', 2: 'bg-amber-400', 3: 'bg-stone-300' } as const;
 const typeIcon = { task: '✅', meeting: '📅', grocery: '🛒' } as const;
 
 export default function TaskCard({ task, onChange, onDelete }: {
@@ -11,33 +11,44 @@ export default function TaskCard({ task, onChange, onDelete }: {
   onDelete: () => void;
 }) {
   return (
-    <div className="rounded-xl border bg-white p-3 shadow-sm">
-      <div className="flex items-start gap-2">
-        <span>{typeIcon[task.type]}</span>
-        <input className="flex-1 font-medium outline-none" value={task.title}
-          onChange={(e) => onChange({ title: e.target.value })} />
-        <button onClick={onDelete} className="text-gray-400">✕</button>
+    <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm">
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 text-sm">{typeIcon[task.type]}</span>
+        <input className="flex-1 bg-transparent font-medium outline-none placeholder:text-stone-300" value={task.title}
+          placeholder="Назва задачі" onChange={(e) => onChange({ title: e.target.value })} />
+        <button onClick={onDelete} aria-label="Видалити"
+          className="rounded-full px-1.5 text-stone-300 transition-colors hover:text-red-500">✕</button>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-        <select value={task.priority} onChange={(e) => onChange({ priority: Number(e.target.value) as 1 | 2 | 3 })}
-          className={`rounded-full px-2 py-1 ${prioColor[task.priority]}`}>
-          <option value={1}>P1</option><option value={2}>P2</option><option value={3}>P3</option>
-        </select>
-        <label className="rounded-full bg-gray-100 px-2 py-1">
-          <input type="number" className="w-12 bg-transparent" value={task.estimate_min}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="relative inline-flex items-center gap-1.5 rounded-full bg-stone-100 py-1 pl-2.5 pr-1 text-stone-600">
+          <span className={`h-2 w-2 rounded-full ${prioDot[task.priority]}`} />
+          <select value={task.priority} onChange={(e) => onChange({ priority: Number(e.target.value) as 1 | 2 | 3 })}
+            className="appearance-none bg-transparent pr-1 font-medium outline-none">
+            <option value={1}>P1</option><option value={2}>P2</option><option value={3}>P3</option>
+          </select>
+        </span>
+        <label className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600">
+          <input type="number" className="w-10 bg-transparent text-right outline-none" value={task.estimate_min}
             onChange={(e) => onChange({ estimate_min: Number(e.target.value) })} /> хв
         </label>
-        <input type="datetime-local" className="rounded-full bg-gray-100 px-2 py-1"
+        <input type="datetime-local" className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600 outline-none"
           value={task.deadline?.slice(0, 16) ?? ''}
           onChange={(e) => onChange({ deadline: e.target.value ? new Date(e.target.value).toISOString() : null })} />
-        <label className="ml-auto flex items-center gap-1">
-          <input type="checkbox" checked={task.status === 'today'}
+        <label className={`ml-auto flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors ${
+          task.status === 'today' ? 'bg-indigo-100 text-indigo-700' : 'bg-stone-100 text-stone-500'}`}>
+          <input type="checkbox" className="hidden" checked={task.status === 'today'}
             onChange={(e) => onChange({ status: e.target.checked ? 'today' : 'inbox',
               scheduled_date: e.target.checked ? new Date().toISOString().slice(0, 10) : null })} />
-          сьогодні
+          {task.status === 'today' ? '☀️ сьогодні' : 'сьогодні?'}
         </label>
       </div>
-      {task.tags.length > 0 && <div className="mt-1 text-xs text-gray-400">#{task.tags.join(' #')}</div>}
+      {task.tags.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {task.tags.map((tg) => (
+            <span key={tg} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] text-indigo-500">#{tg}</span>
+          ))}
+        </div>
+      )}
       {task.type === 'grocery' && task.id && <GroceryChecklist task={task} />}
     </div>
   );

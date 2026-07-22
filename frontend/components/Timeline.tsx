@@ -3,12 +3,14 @@ import { useState } from 'react';
 import type { Plan, Task } from '@/lib/types';
 
 const kindStyle = {
-  task: 'border-blue-300 bg-blue-50',
-  buffer: 'border-amber-200 bg-amber-50',
-  travel: 'border-purple-200 bg-purple-50',
-  meal: 'border-green-200 bg-green-50',
+  task: 'border-l-sky-400 bg-white',
+  buffer: 'border-l-amber-300 bg-amber-50/60',
+  travel: 'border-l-violet-400 bg-violet-50/60',
+  meal: 'border-l-emerald-400 bg-emerald-50/60',
 } as const;
 const kindLabel = { buffer: '⏳ Буфер', travel: '🚗 Дорога', meal: '🍽 Їжа' } as const;
+
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
 export default function Timeline({ plan, tasks, onToggleDone, onEditSlot }: {
   plan: Plan; tasks: Record<string, Task>;
@@ -18,35 +20,55 @@ export default function Timeline({ plan, tasks, onToggleDone, onEditSlot }: {
   const [editing, setEditing] = useState<number | null>(null);
   const [range, setRange] = useState<{ start: string; end: string }>({ start: '', end: '' });
 
+  const now = new Date();
+  const isToday = plan.date === now.toISOString().slice(0, 10);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-1.5">
       {plan.slots.map((s, i) => {
         const t = s.task_id ? tasks[s.task_id] : null;
         const done = t?.status === 'done';
+        const isCurrent = isToday && nowMin >= toMin(s.start) && nowMin < toMin(s.end);
+        const showNowLine = isToday && nowMin < toMin(s.start) &&
+          (i === 0 || nowMin >= toMin(plan.slots[i - 1].end));
         return (
-          <div key={i} className={`flex items-center gap-3 rounded-xl border p-3 ${kindStyle[s.kind]} ${done ? 'opacity-50' : ''}`}>
-            {editing === i ? (
-              <span className="flex w-40 shrink-0 items-center gap-1 text-xs">
-                <input type="time" value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })} className="rounded border p-1" />
-                <input type="time" value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })} className="rounded border p-1" />
-                <button className="font-bold text-blue-600" onClick={() => { onEditSlot(i, range.start, range.end); setEditing(null); }}>OK</button>
-              </span>
-            ) : (
-              <button className="w-20 shrink-0 text-left font-mono text-sm text-gray-600"
-                onClick={() => { setEditing(i); setRange({ start: s.start, end: s.end }); }}>
-                {s.start}–{s.end}
-              </button>
+          <div key={i}>
+            {showNowLine && (
+              <div className="flex items-center gap-2 py-0.5" aria-label="Зараз">
+                <span className="text-[10px] font-semibold text-red-500">{nowLabel}</span>
+                <span className="h-px flex-1 bg-red-400" />
+                <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+              </div>
             )}
-            <div className="flex-1">
-              <p className={`font-medium ${done ? 'line-through' : ''}`}>
-                {t ? t.title : kindLabel[s.kind as keyof typeof kindLabel] ?? s.kind}
-              </p>
-              {s.note && <p className="text-xs text-gray-500">{s.note}</p>}
+            <div className={`flex items-center gap-3 rounded-xl border border-stone-200/60 border-l-4 p-3 shadow-sm ${kindStyle[s.kind]} ${
+              done ? 'opacity-45' : ''} ${isCurrent ? 'ring-2 ring-indigo-300' : ''}`}>
+              {editing === i ? (
+                <span className="flex w-44 shrink-0 items-center gap-1 text-xs">
+                  <input type="time" value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })}
+                    className="rounded-lg border border-stone-200 p-1" />
+                  <input type="time" value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })}
+                    className="rounded-lg border border-stone-200 p-1" />
+                  <button className="font-bold text-indigo-600" onClick={() => { onEditSlot(i, range.start, range.end); setEditing(null); }}>OK</button>
+                </span>
+              ) : (
+                <button className="w-14 shrink-0 text-left" onClick={() => { setEditing(i); setRange({ start: s.start, end: s.end }); }}>
+                  <span className="block font-mono text-sm font-semibold text-stone-700">{s.start}</span>
+                  <span className="block font-mono text-[11px] text-stone-400">{s.end}</span>
+                </button>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className={`truncate font-medium ${done ? 'line-through' : ''}`}>
+                  {t ? t.title : kindLabel[s.kind as keyof typeof kindLabel] ?? s.kind}
+                </p>
+                {s.note && <p className="mt-0.5 text-xs text-stone-500">{s.note}</p>}
+              </div>
+              {t && (
+                <input type="checkbox" checked={done} className="h-6 w-6 shrink-0 rounded-lg"
+                  onChange={(e) => onToggleDone(t.id, e.target.checked)} />
+              )}
             </div>
-            {t && (
-              <input type="checkbox" checked={done} className="h-6 w-6"
-                onChange={(e) => onToggleDone(t.id, e.target.checked)} />
-            )}
           </div>
         );
       })}
