@@ -73,7 +73,7 @@ function TaskNotes({ taskId }: { taskId: string }) {
             </div>
           )}
           <div className="flex items-center gap-2">
-            <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-900"
+            <input className="w-0 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-900"
               value={text} placeholder="Нова нотатка…"
               onChange={(e) => { setText(e.target.value); setVoiceUsed(false); }} />
             <RecordButton size="md" onText={(t) => { setText((c) => (c ? c + ' ' : '') + t); setVoiceUsed(true); }} />
@@ -104,7 +104,7 @@ export default function TaskCard({ task, onChange, onDelete }: {
     <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 text-sm">{typeIcon[task.type]}</span>
-        <input className="flex-1 bg-transparent font-medium outline-none placeholder:text-stone-300 dark:placeholder:text-stone-600" value={task.title}
+        <input className="w-0 min-w-0 flex-1 bg-transparent font-medium outline-none placeholder:text-stone-300 dark:placeholder:text-stone-600" value={task.title}
           placeholder="Назва задачі" onChange={(e) => onChange({ title: e.target.value })} />
         <button onClick={onDelete} aria-label="Видалити"
           className="rounded-full px-1.5 text-stone-300 transition-colors hover:text-red-500 dark:text-stone-600 dark:hover:text-red-400">✕</button>
@@ -121,7 +121,7 @@ export default function TaskCard({ task, onChange, onDelete }: {
           <input type="number" className="w-10 bg-transparent text-right outline-none" value={task.estimate_min}
             onChange={(e) => onChange({ estimate_min: Number(e.target.value) })} /> хв
         </label>
-        <input type="datetime-local" className="rounded-full bg-stone-100 px-2.5 py-1 text-stone-600 outline-none dark:bg-stone-800 dark:text-stone-300"
+        <input type="datetime-local" className="max-w-full rounded-full bg-stone-100 px-2.5 py-1 text-stone-600 outline-none dark:bg-stone-800 dark:text-stone-300"
           value={task.deadline?.slice(0, 16) ?? ''}
           onChange={(e) => onChange({ deadline: e.target.value ? new Date(e.target.value).toISOString() : null })} />
         {locations.length > 0 && (

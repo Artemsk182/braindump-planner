@@ -210,7 +210,7 @@ export default function Settings() {
               {locations.map((loc) => (
                 <div key={loc.id} className="flex items-center gap-2 rounded-xl bg-stone-50 px-3 py-2 dark:bg-stone-800">
                   <span>{locationEmoji(loc.name)}</span>
-                  <div className="min-w-0 flex-1">
+                  <div className="w-0 min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{loc.name}</p>
                     <p className="truncate text-xs text-stone-500 dark:text-stone-400">{loc.address}</p>
                   </div>

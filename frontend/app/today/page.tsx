@@ -173,7 +173,7 @@ export default function Today() {
               <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
                 <p className="mb-2 text-sm font-semibold">Щось змінилось?</p>
                 <div className="flex items-center gap-2">
-                  <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
+                  <input className="w-0 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
                     value={constraint}
                     placeholder="Напр.: зустрічі 14–16, без важкого"
                     onChange={(e) => setConstraint(e.target.value)} />
@@ -221,7 +221,7 @@ export default function Today() {
         <div className="rounded-2xl border border-stone-200/60 bg-white p-3.5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
           <p className="mb-2 text-sm font-semibold">🤔 Запитай про свій графік</p>
           <div className="flex items-center gap-2">
-            <input className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
+            <input className="w-0 min-w-0 flex-1 rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-sm outline-none focus:border-indigo-400 focus:bg-white dark:border-stone-700 dark:bg-stone-800 dark:focus:bg-stone-800"
               value={question}
               placeholder="Напр.: що в мене завтра?"
               onChange={(e) => setQuestion(e.target.value)} />

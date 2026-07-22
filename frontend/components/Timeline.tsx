@@ -59,7 +59,7 @@ export default function Timeline({ plan, tasks, onToggleDone, onEditSlot, onOpen
                   <span className="block font-mono text-[11px] text-stone-400 dark:text-stone-500">{s.end}</span>
                 </button>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="w-0 min-w-0 flex-1">
                 {t && onOpenTask ? (
                   <button type="button" onClick={() => onOpenTask(t.id)}
                     className={`block w-full truncate text-left font-medium ${done ? 'line-through' : ''}`}>
