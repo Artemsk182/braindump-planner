@@ -3,8 +3,8 @@ import { cors } from 'hono/cors';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from './lib/auth.js';
 import { MODELS, openai, parseWithSchema } from './lib/openai.js';
-import { ParseResultSchema, PlanResultSchema, ReplanResultSchema, GroceryResultSchema, IntentSchema } from './lib/schemas.js';
-import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem, buildAskSystem, buildIntentSystem } from './lib/prompts.js';
+import { ParseResultSchema, PlanResultSchema, ReplanResultSchema, GroceryResultSchema, IntentSchema, AssistIntentSchema } from './lib/schemas.js';
+import { buildParseSystem, buildPlanSystem, buildReplanSystem, buildGrocerySystem, buildAskSystem, buildIntentSystem, buildAssistIntentSystem } from './lib/prompts.js';
 import { validatePlan } from './lib/planner.js';
 import { getForecast, weatherLine } from './lib/weather.js';
 import { buildTravelMatrix } from './lib/routes.js';
@@ -261,18 +261,18 @@ app.post('/api/plan', requireUser, async (c) => {
   return c.json(plan);
 });
 
-app.post('/api/replan', requireUser, async (c) => {
-  const { date, constraint } = await c.req.json<{ date: string; constraint: string }>();
-  const supa = c.get('supa');
-  const userId = c.get('userId');
+// Спільна логіка /api/replan і change-гілки /api/assist.
+async function performReplan(
+  supa: SupabaseClient, userId: string, date: string, constraint: string,
+): Promise<{ status: 200 | 400 | 500 | 502; body: Record<string, unknown> }> {
   const [{ data: profile }, { data: tasks }, { data: plans }] = await Promise.all([
     supa.from('profiles').select('*').eq('user_id', userId).single(),
     supa.from('tasks').select('*').eq('scheduled_date', date),
     supa.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
   ]);
-  if (!profile) return c.json({ error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' }, 500);
+  if (!profile) return { status: 500, body: { error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' } };
   const current = plans?.[0];
-  if (!current) return c.json({ error: 'Спершу склади план' }, 400);
+  if (!current) return { status: 400, body: { error: 'Спершу склади план' } };
 
   const forecast = await getForecast(profile.city, date);
   const taskList = (tasks ?? []).map((t) =>
@@ -285,14 +285,40 @@ app.post('/api/replan', requireUser, async (c) => {
   const result = await parseWithSchema(MODELS.replan,
     buildReplanSystem(profile, date, weatherLine(forecast), travelBlock), user, ReplanResultSchema, 'replan_result');
   const v = validatePlan(result);
-  if (!v.ok) return c.json({ error: 'Не вдалось перепланувати, спробуй переформулювати' }, 502);
+  if (!v.ok) return { status: 502, body: { error: 'Не вдалось перепланувати, спробуй переформулювати' } };
 
   const { data: plan } = await supa.from('plans').insert({
     user_id: userId, date, version: current.version + 1,
     slots: result.slots, overflow: result.overflow, explanation: result.explanation,
     weather_snapshot: forecast,
   }).select().single();
-  return c.json({ ...plan, changes: result.changes });
+  return { status: 200, body: { ...plan, changes: result.changes } };
+}
+
+app.post('/api/replan', requireUser, async (c) => {
+  const { date, constraint } = await c.req.json<{ date: string; constraint: string }>();
+  const r = await performReplan(c.get('supa'), c.get('userId'), date, constraint);
+  return c.json(r.body, r.status);
+});
+
+app.post('/api/assist', requireUser, async (c) => {
+  const { date, text } = await c.req.json<{ date: string; text: string }>();
+  if (!text?.trim()) return c.json({ error: 'Порожнє повідомлення' }, 400);
+  const supa = c.get('supa');
+  const userId = c.get('userId');
+
+  const { intent } = await parseWithSchema(MODELS.parse, buildAssistIntentSystem(), text, AssistIntentSchema, 'assist_intent');
+  if (intent === 'question') {
+    try {
+      const answer = await answerQuestion(supa, userId, text);
+      return c.json({ kind: 'answer', answer });
+    } catch {
+      return c.json({ error: 'Не вдалося відповісти, спробуй ще раз' }, 502);
+    }
+  }
+  const r = await performReplan(supa, userId, date, text);
+  if (r.status !== 200) return c.json(r.body, r.status);
+  return c.json({ kind: 'plan', ...r.body });
 });
 
 app.post('/api/grocery', requireUser, async (c) => {

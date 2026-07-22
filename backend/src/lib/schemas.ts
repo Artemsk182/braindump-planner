@@ -52,6 +52,10 @@ export const IntentSchema = z.object({
   intent: z.enum(['question', 'tasks']),
 });
 
+export const AssistIntentSchema = z.object({
+  intent: z.enum(['question', 'change']),
+});
+
 export type ParsedTask = z.infer<typeof ParsedTaskSchema>;
 export type ParseResult = z.infer<typeof ParseResultSchema>;
 export type PlanSlot = z.infer<typeof PlanSlotSchema>;

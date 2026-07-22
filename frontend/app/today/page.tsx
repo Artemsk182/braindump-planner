@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Sparkles, RefreshCw, MessageCircleQuestion, Moon, CalendarDays, CheckSquare, CalendarClock, ShoppingCart, Clock } from 'lucide-react';
+import { Sparkles, MessageCircleQuestion, Moon, CalendarDays, CheckSquare, CalendarClock, ShoppingCart, Clock } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import RecordButton from '@/components/RecordButton';
 import TabBar from '@/components/TabBar';
@@ -25,7 +25,6 @@ export default function Today() {
   const [stale, setStale] = useState<Task[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const [constraint, setConstraint] = useState('');
   const [changes, setChanges] = useState<string[]>([]);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
@@ -66,22 +65,19 @@ export default function Today() {
     finally { setBusy(false); }
   }
 
-  async function replan() {
-    setBusy(true); setErr('');
+  async function assist() {
+    setAskBusy(true); setAskErr(''); setAnswer(''); setChanges([]);
     try {
-      const res = await api<Plan & { changes: string[] }>('/api/replan', {
-        method: 'POST', body: JSON.stringify({ date, constraint }),
+      const res = await api<{ kind: 'answer' | 'plan'; answer?: string; changes?: string[] }>('/api/assist', {
+        method: 'POST', body: JSON.stringify({ date, text: question }),
       });
-      setChanges(res.changes); setConstraint(''); await load(date);
-    } catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
-    finally { setBusy(false); }
-  }
-
-  async function ask() {
-    setAskBusy(true); setAskErr('');
-    try {
-      const res = await api<{ answer: string }>('/api/ask', { method: 'POST', body: JSON.stringify({ question }) });
-      setAnswer(res.answer);
+      if (res.kind === 'answer') {
+        setAnswer(res.answer ?? '');
+      } else {
+        setChanges(res.changes ?? []);
+        setQuestion('');
+        await load(date);
+      }
     } catch (e) { setAskErr(e instanceof Error ? e.message : 'Помилка'); }
     finally { setAskBusy(false); }
   }
@@ -181,29 +177,6 @@ export default function Today() {
                 ))}
               </div>
             )}
-            {!isPast && (
-              <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-                  <RefreshCw size={14} /> Щось змінилось?
-                </p>
-                <div className="flex items-center gap-2">
-                  <input className="w-0 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-sm outline-none focus:border-sky-700 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800"
-                    value={constraint}
-                    placeholder="Напр.: зустрічі 14–16, без важкого"
-                    onChange={(e) => setConstraint(e.target.value)} />
-                  <RecordButton onText={(t) => setConstraint((c) => (c ? c + ' ' : '') + t)} />
-                </div>
-                <button onClick={replan} disabled={busy || !constraint.trim()}
-                  className="mt-2.5 w-full rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:border dark:border-white/10">
-                  Перепланувати
-                </button>
-                {changes.length > 0 && (
-                  <ul className="mt-2.5 space-y-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
-                    {changes.map((ch, i) => <li key={i}>• {ch}</li>)}
-                  </ul>
-                )}
-              </div>
-            )}
           </>
         )}
 
@@ -255,18 +228,21 @@ export default function Today() {
 
         <div className="rounded-2xl border border-slate-200/60 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-            <MessageCircleQuestion size={14} /> Запитай про свій графік
+            <MessageCircleQuestion size={14} /> Асистент
+          </p>
+          <p className="mb-2 text-xs text-slate-400 dark:text-slate-500">
+            Запитай про графік або скажи, що змінилось — сам розберусь, що робити.
           </p>
           <div className="flex items-center gap-2">
             <input className="w-0 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-sm outline-none focus:border-sky-700 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:focus:bg-slate-800"
               value={question}
-              placeholder="Напр.: що в мене завтра?"
+              placeholder="«що в мене завтра?» · «зустрічі 14–16»"
               onChange={(e) => setQuestion(e.target.value)} />
             <RecordButton onText={(t) => setQuestion((q) => (q ? q + ' ' : '') + t)} />
           </div>
-          <button onClick={ask} disabled={askBusy || !question.trim()}
+          <button onClick={assist} disabled={askBusy || !question.trim()}
             className="mt-2.5 w-full rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:border dark:border-white/10">
-            {askBusy ? 'Думаю…' : 'Запитати'}
+            {askBusy ? 'Думаю…' : 'Надіслати'}
           </button>
           {askErr && <p className="mt-2 text-center text-sm text-red-600 dark:text-red-400">{askErr}</p>}
           {answer && (
@@ -274,6 +250,12 @@ export default function Today() {
               <Sparkles size={16} className="mt-0.5 shrink-0" />
               <p>{answer}</p>
             </div>
+          )}
+          {changes.length > 0 && (
+            <ul className="mt-2.5 space-y-1 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+              <li className="font-semibold">План оновлено:</li>
+              {changes.map((ch, i) => <li key={i}>• {ch}</li>)}
+            </ul>
           )}
         </div>
       </main>
