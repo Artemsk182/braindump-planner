@@ -57,9 +57,9 @@ const slides: Array<() => React.ReactNode> = [
       <h2 className="deck-in text-2xl font-bold tracking-tight" style={delay(0)}>Проблема</h2>
       <div className="mt-6 w-full space-y-2.5">
         {[
-          { icon: '🌀', text: 'Задачі живуть у голові, нотатках і чатах — і губляться' },
-          { icon: '⌛', text: 'Перенести їх у таск-менеджер — окрема робота, яку ніхто не робить' },
-          { icon: '📚', text: 'Список задач ≠ план: задач на 11 годин, а в дні 8' },
+          { icon: '🕰', text: 'Рутина зʼїдає 10+ годин на тиждень: планування, покупки, побут, логістика' },
+          { icon: '🌀', text: 'І вона не систематизована — задачі розкидані по голові, чатах і нотатках' },
+          { icon: '📚', text: 'Список задач ≠ план: задач на 11 годин, а в дні лише 8' },
         ].map((p, i) => (
           <div key={p.text} className="deck-in flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white p-4 text-left shadow-sm dark:border-slate-800 dark:bg-slate-900" style={delay(i + 1)}>
             <span className="text-xl">{p.icon}</span>
@@ -105,7 +105,7 @@ const slides: Array<() => React.ReactNode> = [
         {[
           { title: 'Зустріч з інвестором', meta: '📅 15:00 · P1 · 🧳 презентація' },
           { title: 'Допилити лендінг', meta: 'P1 · 180 хв' },
-          { title: 'Лазанья — закупитись', meta: '🛒 · 📍 Магазин' },
+          { title: 'Лазанья на вечерю', meta: '🛒 AI складе список продуктів · ⚖️ і порахує КБЖУ під твою ціль' },
         ].map((c, i) => (
           <div key={c.title} className="deck-in rounded-xl border border-slate-200/60 bg-white p-3 text-left shadow-sm dark:border-slate-800 dark:bg-slate-900" style={delay(i + 2)}>
             <p className="text-sm font-semibold">{c.title}</p>
@@ -203,12 +203,17 @@ const slides: Array<() => React.ReactNode> = [
       <h2 className="deck-in text-2xl font-bold tracking-tight" style={delay(0)}>Цілі</h2>
       <div className="deck-in mt-4 w-full rounded-2xl bg-slate-900 p-5 text-left text-white shadow-lg" style={delay(1)}>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400">North Star</p>
-        <p className="mt-1 text-base font-semibold leading-snug">Повернути людині 5+ годин на тиждень · 0 забутих зобовʼязань</p>
+        <p className="mt-1 text-lg font-bold leading-snug">Повернути людині 5+ годин щотижня</p>
         <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Objective</p>
-        <p className="mt-1 text-sm font-semibold leading-snug">Хаос у голові → реалістичний план за хвилину</p>
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Key Results</p>
+        <p className="mt-1 text-sm font-semibold leading-snug">Звільнити голову від менеджменту життя</p>
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Що це означає</p>
         <div className="mt-2 space-y-1.5">
-          {['≤60 с дамп→план', '≥90% задач розпізнано', 'план ніколи не перевищує день', 'пуш виїзду ±2 хв'].map((kr) => (
+          {[
+            'Хвилина на планування — замість 40 щоранку',
+            '0 забутих зобовʼязань: памʼять тримає AI',
+            'План ніколи не бреше — тільки те, що реально влізе в день',
+            'Рутина стає непомітною: нею займається асистент',
+          ].map((kr) => (
             <p key={kr} className="border-b border-white/10 pb-1.5 text-sm text-slate-300 last:border-0 last:pb-0">{kr}</p>
           ))}
         </div>
@@ -222,11 +227,11 @@ const slides: Array<() => React.ReactNode> = [
       <h2 className="deck-in text-2xl font-bold tracking-tight" style={delay(0)}>Куди йдемо</h2>
       <div className="mt-5 w-full space-y-0 text-left">
         {[
-          { icon: '①', title: 'Сьогодні', text: 'План дня, покупки, КБЖУ, Telegram.', current: true },
-          { icon: '②', title: 'Запаси', text: 'Знає, що вдома, що докупити — ніщо не летить у смітник.', current: false },
-          { icon: '③', title: 'Автозамовлення', text: 'Продукти замовляються онлайн самі.', current: false },
+          { icon: '①', title: 'Сьогодні', text: 'План дня, покупки, КБЖУ, Telegram-асистент.', current: true },
+          { icon: '②', title: 'Розумна кухня', text: 'Знає запаси вдома, пропонує рецепти з того, що є, докуповує сам — ніщо не летить у смітник.', current: false },
+          { icon: '③', title: 'Дії за тебе', text: 'Бронювання, записи, квитки, замовлення: асистент не нагадує — робить.', current: false },
           { icon: '④', title: 'Сімʼя', text: 'Спільний простір: домашні задачі видно всім, можна перехопити таску одне в одного.', current: false },
-          { icon: '⑤', title: 'Асистент, який вчиться і діє', text: 'Калібрує оцінки з твоїх реальних днів, сам збирає зобовʼязання з пошти й календаря, сам записує/бронює/замовляє.', current: false },
+          { icon: '⑤', title: 'Цифрова тінь', text: 'AI знає твої вподобання, звички, мед-показники, близьких людей. Вчиться з кожного твого дня — і живе твої задачі за тебе.', current: false },
         ].map((r, i, arr) => (
           <div key={r.title} className="deck-in relative flex gap-3 pb-4 last:pb-0" style={delay(i + 1)}>
             {i < arr.length - 1 && (
