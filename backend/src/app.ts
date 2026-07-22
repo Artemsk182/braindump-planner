@@ -24,6 +24,20 @@ const normalizeParsed = <T extends { tasks: { deadline: string | null }[] }>(r: 
   tasks: r.tasks.map((t) => ({ ...t, deadline: t.deadline ? t.deadline : null })),
 });
 
+// Підтягує нотатки задач дня і формує блок для user-повідомлення промпту плану/реплану.
+const buildNotesBlock = async (supa: SupabaseClient, tasks: { id: string; title: string }[]): Promise<string> => {
+  if (!tasks.length) return '';
+  const taskIds = tasks.map((t) => t.id);
+  const { data: notes } = await supa.from('task_notes').select('task_id,text').in('task_id', taskIds);
+  if (!notes?.length) return '';
+  const titleById = new Map(tasks.map((t) => [t.id, t.title]));
+  const lines = notes
+    .filter((n) => titleById.has(n.task_id))
+    .map((n) => `- ${titleById.get(n.task_id)}: ${n.text}`);
+  if (!lines.length) return '';
+  return `\n\nНотатки користувача по задачах:\n${lines.join('\n')}`;
+};
+
 app.use('*', cors({ origin: (o) => o ?? '*', allowHeaders: ['Authorization', 'Content-Type'] }));
 
 app.get('/api/health', (c) => c.json({ ok: true }));
@@ -128,9 +142,11 @@ app.post('/api/plan', requireUser, async (c) => {
     (t.deadline ? ` | час/дедлайн: ${t.deadline}` : '') +
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
 
+  const notesBlock = await buildNotesBlock(supa, tasks ?? []);
+
   const forecast = await getForecast(profile.city, date);
   const system = buildPlanSystem(profile, date, weatherLine(forecast));
-  const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}`, PlanResultSchema, 'plan_result');
+  const result = await parseWithSchema(MODELS.plan, system, `Задачі:\n${taskList}${notesBlock}`, PlanResultSchema, 'plan_result');
 
   const v = validatePlan(result);
   if (!v.ok) {
@@ -166,7 +182,8 @@ app.post('/api/replan', requireUser, async (c) => {
   const taskList = (tasks ?? []).map((t) =>
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
     (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
-  const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}\n\nНове обмеження: ${constraint}`;
+  const notesBlock = await buildNotesBlock(supa, tasks ?? []);
+  const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}${notesBlock}\n\nНове обмеження: ${constraint}`;
 
   const result = await parseWithSchema(MODELS.replan,
     buildReplanSystem(profile, date, weatherLine(forecast)), user, ReplanResultSchema, 'replan_result');
