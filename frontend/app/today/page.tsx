@@ -110,6 +110,19 @@ export default function Today() {
     finally { setAskBusy(false); }
   }
 
+  async function weaveUnplanned() {
+    setBusy(true); setErr('');
+    try {
+      const titles = unplanned.map((t) => `«${t.title}»`).join(', ');
+      const res = await api<Plan & { changes: string[] }>('/api/replan', {
+        method: 'POST',
+        body: JSON.stringify({ date, constraint: `Додано нові задачі: ${titles}. Вбудуй їх у план за пріоритетом і локаціями; менш пріоритетні можеш винести в overflow.` }),
+      });
+      setChanges(res.changes); await load(date);
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Помилка'); }
+    finally { setBusy(false); }
+  }
+
   async function toggleDone(id: string, done: boolean) {
     setTasks((m) => ({ ...m, [id]: { ...m[id], status: done ? 'done' : 'today' } }));
     await supabase.from('tasks').update({ status: done ? 'done' : 'today' }).eq('id', id);
@@ -215,14 +228,15 @@ export default function Today() {
                 <p className="pt-1 text-sm font-bold">
                   Поза планом <span className="font-semibold text-slate-400 dark:text-slate-500">({unplanned.length})</span>
                 </p>
-                <p className="text-xs text-slate-400 dark:text-slate-500">
-                  Додані після планування. Натисни «Перескласти план», щоб включити їх у розклад.
-                </p>
                 <div className="space-y-2">
                   {unplanned.map((t) => (
                     <TaskMini key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} onToggle={(d) => toggleDone(t.id, d)} />
                   ))}
                 </div>
+                <button onClick={weaveUnplanned} disabled={busy}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-2.5 text-sm font-semibold text-white transition active:scale-[0.98] disabled:opacity-40 dark:border dark:border-white/10">
+                  <Sparkles size={14} /> {busy ? 'Вплітаю…' : 'Вплести в план'}
+                </button>
               </>
             )}
           </>

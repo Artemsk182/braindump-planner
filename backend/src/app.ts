@@ -51,15 +51,16 @@ const buildNotesBlock = async (supa: SupabaseClient, tasks: { id: string; title:
 // попарна матриця через buildTravelMatrix (OSRM з фолбеком). mode залежить від наявності авто.
 const buildTravelBlock = async (
   supa: SupabaseClient,
+  userId: string,
   tasks: { location_id: string | null }[],
   hasCar: boolean,
 ): Promise<string> => {
   const taskLocIds = [...new Set(tasks.map((t) => t.location_id).filter((x): x is string => !!x))];
   const [{ data: taskLocs }, { data: homeLocs }] = await Promise.all([
     taskLocIds.length
-      ? supa.from('locations').select('id,name,lat,lng').in('id', taskLocIds)
+      ? supa.from('locations').select('id,name,lat,lng').eq('user_id', userId).in('id', taskLocIds)
       : Promise.resolve({ data: [] as { id: string; name: string; lat: number; lng: number }[] }),
-    supa.from('locations').select('id,name,lat,lng').eq('name', 'Дім').limit(1),
+    supa.from('locations').select('id,name,lat,lng').eq('user_id', userId).eq('name', 'Дім').limit(1),
   ]);
   const home = homeLocs?.[0];
   const locs = [
@@ -246,7 +247,7 @@ app.post('/api/plan', requireUser, async (c) => {
     (t.is_important ? ' | ВАЖЛИВА' : '') + (t.is_outdoor ? ' | просто неба' : '')).join('\n');
 
   const notesBlock = await buildNotesBlock(supa, tasks ?? []);
-  const travelBlock = await buildTravelBlock(supa, tasks ?? [], profile.has_car);
+  const travelBlock = await buildTravelBlock(supa, userId, tasks ?? [], profile.has_car);
 
   const forecast = await getForecast(profile.city, date);
   const system = buildPlanSystem(profile, date, weatherLine(forecast), travelBlock);
@@ -273,10 +274,12 @@ app.post('/api/plan', requireUser, async (c) => {
 async function performReplan(
   supa: SupabaseClient, userId: string, date: string, constraint: string,
 ): Promise<{ status: 200 | 400 | 500 | 502; body: Record<string, unknown> }> {
+  // Може викликатись і user-scoped клієнтом, і adminClient (Telegram) —
+  // тому кожен запит ЯВНО скоупиться по user_id.
   const [{ data: profile }, { data: tasks }, { data: plans }] = await Promise.all([
     supa.from('profiles').select('*').eq('user_id', userId).single(),
-    supa.from('tasks').select('*').eq('scheduled_date', date),
-    supa.from('plans').select('*').eq('date', date).order('version', { ascending: false }).limit(1),
+    supa.from('tasks').select('*').eq('user_id', userId).eq('scheduled_date', date),
+    supa.from('plans').select('*').eq('user_id', userId).eq('date', date).order('version', { ascending: false }).limit(1),
   ]);
   if (!profile) return { status: 500, body: { error: 'Профіль не знайдено — увійди ще раз або звернись до підтримки' } };
   const current = plans?.[0];
@@ -287,7 +290,7 @@ async function performReplan(
     `- id=${t.id} | ${t.title} | type=${t.type} | P${t.priority} | ${t.estimate_min} хв | status=${t.status}` +
     (t.deadline ? ` | час: ${t.deadline}` : '')).join('\n');
   const notesBlock = await buildNotesBlock(supa, tasks ?? []);
-  const travelBlock = await buildTravelBlock(supa, tasks ?? [], profile.has_car);
+  const travelBlock = await buildTravelBlock(supa, userId, tasks ?? [], profile.has_car);
   const user = `Поточний план:\n${JSON.stringify(current.slots)}\n\nЗадачі:\n${taskList}${notesBlock}\n\nНове обмеження: ${constraint}`;
 
   const result = await parseWithSchema(MODELS.replan,
@@ -438,6 +441,24 @@ app.post('/api/telegram/webhook', async (c) => {
           location_id: t.location_name ? (locByName.get(t.location_name.toLowerCase()) ?? null) : null,
         })));
         await sendTelegram(chatId, `📥 Додав:\n${fresh.map((t) => `• ${t.title} (P${t.priority}, ${t.estimate_min} хв)`).join('\n')}`);
+        // Auto-weave: якщо на сьогодні вже є план — вплітаємо нові задачі в нього.
+        const todayNew = fresh.filter((t) => t.today);
+        if (todayNew.length) {
+          const { data: planRows } = await db.from('plans').select('id').eq('user_id', userId).eq('date', kyivToday()).limit(1);
+          if (planRows?.length) {
+            try {
+              const titles = todayNew.map((t) => `«${t.title}»`).join(', ');
+              const r = await performReplan(db, userId, kyivToday(),
+                `Додано нові задачі: ${titles}. Вбудуй їх у план за пріоритетом і локаціями; менш пріоритетні можеш винести в overflow.`);
+              if (r.status === 200 && Array.isArray((r.body as { changes?: string[] }).changes)) {
+                const changes = (r.body as { changes: string[] }).changes;
+                await sendTelegram(chatId, `🔄 План оновлено:\n${changes.map((ch) => `— ${ch}`).join('\n')}`);
+              }
+            } catch (e) {
+              console.error('telegram auto-weave failed', e);
+            }
+          }
+        }
       } else {
         await sendTelegram(chatId, result.message ?? 'Не знайшов задач у повідомленні 🤔');
       }

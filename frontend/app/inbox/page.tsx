@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Sparkles, TriangleAlert, Check, Inbox as InboxIcon, CalendarDays } from 'lucide-react';
+import { api } from '@/lib/api';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
 import AppHeader from '@/components/AppHeader';
@@ -70,7 +72,11 @@ export default function Inbox() {
       .then(({ data }) => setLocations((data as { id: string; name: string }[]) ?? []));
   }, []);
 
+  const router = useRouter();
+  const [confirmBusy, setConfirmBusy] = useState<'' | 'saving' | 'weaving'>('');
+
   async function confirmAll() {
+    setConfirmBusy('saving');
     const { data: u } = await supabase.auth.getUser();
     const rows = pending.map((t) => {
       const locationName = (t as unknown as { location_name?: string | null }).location_name;
@@ -97,11 +103,43 @@ export default function Inbox() {
     const { data, error } = await supabase.from('tasks').insert(rows).select();
     if (error) {
       setConfirmError('Не вдалося зберегти задачі, спробуй ще раз');
+      setConfirmBusy('');
       return;
     }
     setConfirmError('');
-    setSaved((s) => [...((data as Task[]) ?? []), ...s]);
+    const inserted = (data as Task[]) ?? [];
+    setSaved((s) => [...inserted.filter((t) => t.status === 'inbox'), ...s]);
     setPending([]);
+
+    // Auto-weave: якщо на дату нової задачі вже є план — вплітаємо її в нього.
+    const byDate = new Map<string, Task[]>();
+    for (const t of inserted) {
+      if (t.status === 'today' && t.scheduled_date) {
+        byDate.set(t.scheduled_date, [...(byDate.get(t.scheduled_date) ?? []), t]);
+      }
+    }
+    if (byDate.size) {
+      const dates = [...byDate.keys()];
+      const { data: planRows } = await supabase.from('plans').select('date').in('date', dates);
+      const planDates = [...new Set(((planRows as { date: string }[]) ?? []).map((p) => p.date))];
+      if (planDates.length) {
+        setConfirmBusy('weaving');
+        try {
+          for (const d of planDates) {
+            const titles = (byDate.get(d) ?? []).map((t) => `«${t.title}»`).join(', ');
+            await api('/api/replan', {
+              method: 'POST',
+              body: JSON.stringify({ date: d, constraint: `Додано нові задачі: ${titles}. Вбудуй їх у план за пріоритетом і локаціями; менш пріоритетні можеш винести в overflow.` }),
+            });
+          }
+          const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+          if (planDates.includes(todayIso)) { router.push('/today'); return; }
+        } catch {
+          setConfirmError('Задачі збережено, але вплести в план не вдалося — натисни «Перескласти план» на «Сьогодні»');
+        }
+      }
+    }
+    setConfirmBusy('');
   }
 
   function patchPending(tmp: string, patch: Partial<Task>) {
@@ -148,9 +186,10 @@ export default function Inbox() {
                   onDelete={() => setPending((x) => x.filter((y) => y._tmp !== t._tmp))} />
               </div>
             ))}
-            <button onClick={confirmAll}
-              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-3.5 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98]">
-              <Check size={16} /> Підтвердити {pending.length} задач
+            <button onClick={confirmAll} disabled={confirmBusy !== ''}
+              className="flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-3.5 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98] disabled:opacity-40">
+              <Check size={16} />
+              {confirmBusy === 'saving' ? 'Зберігаю…' : confirmBusy === 'weaving' ? 'Вплітаю в план…' : `Підтвердити ${pending.length} задач`}
             </button>
             {confirmError && <p className="text-center text-sm text-red-600 dark:text-red-400">{confirmError}</p>}
           </>
