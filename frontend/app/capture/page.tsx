@@ -36,7 +36,7 @@ export default function Capture() {
     <AuthGate>
       {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
       <AppHeader subtitle="Що в голові?" />
-      <main className="mx-auto max-w-md px-4 pb-28 pt-5">
+      <main className="mx-auto max-w-md px-4 pb-40 pt-5">
         <h1 className="text-lg font-bold tracking-tight">Що в голові?</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Вивали все підряд — задачі, зустрічі, покупки. AI розбереться.</p>
 

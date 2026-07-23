@@ -18,6 +18,34 @@ const todayStr = () => {
   return z.toISOString().slice(0, 10);
 };
 
+function TaskMini({ task, onOpen, onToggle }: {
+  task: Task; onOpen: () => void; onToggle: (done: boolean) => void;
+}) {
+  const done = task.status === 'done';
+  const TypeIcon = task.type === 'meeting' ? CalendarClock : task.type === 'grocery' ? ShoppingCart : CheckSquare;
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${done ? 'opacity-50' : ''}`}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sky-950 dark:bg-slate-800 dark:text-slate-200">
+        <TypeIcon size={18} />
+      </span>
+      <button type="button" onClick={onOpen} className="w-0 min-w-0 flex-1 text-left">
+        <p className={`truncate text-sm font-semibold ${done ? 'line-through' : ''}`}>{task.title}</p>
+        <p className="mt-0.5 flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500">
+          <span className="flex items-center gap-1"><Clock size={12} /> {task.estimate_min} хв</span>
+          {task.deadline && (
+            <span className="flex items-center gap-1"><CalendarClock size={12} /> {task.deadline.slice(11, 16)}</span>
+          )}
+          {task.is_important && (
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">важлива</span>
+          )}
+        </p>
+      </button>
+      <input type="checkbox" checked={done} className="h-6 w-6 shrink-0 rounded-lg"
+        onChange={(e) => onToggle(e.target.checked)} />
+    </div>
+  );
+}
+
 export default function Today() {
   const [date, setDate] = useState(todayStr());
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -117,6 +145,11 @@ export default function Today() {
 
   const dayTasks = Object.values(tasks);
   const doneCount = dayTasks.filter((t) => t.status === 'done').length;
+  const plannedIds = new Set<string>([
+    ...(plan?.slots.map((s) => s.task_id).filter((x): x is string => !!x) ?? []),
+    ...(plan?.overflow.map((o) => o.task_id) ?? []),
+  ]);
+  const unplanned = plan ? dayTasks.filter((t) => !plannedIds.has(t.id) && t.status !== 'done') : [];
   const title = isToday ? 'Сьогодні'
     : new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { weekday: 'long' });
   const dateWords = new Date(date + 'T00:00:00').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
@@ -177,6 +210,21 @@ export default function Today() {
                 ))}
               </div>
             )}
+            {unplanned.length > 0 && (
+              <>
+                <p className="pt-1 text-sm font-bold">
+                  Поза планом <span className="font-semibold text-slate-400 dark:text-slate-500">({unplanned.length})</span>
+                </p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  Додані після планування. Натисни «Перескласти план», щоб включити їх у розклад.
+                </p>
+                <div className="space-y-2">
+                  {unplanned.map((t) => (
+                    <TaskMini key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} onToggle={(d) => toggleDone(t.id, d)} />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 
@@ -186,32 +234,9 @@ export default function Today() {
               {isPast ? 'Задачі цього дня' : 'Заплановано'} <span className="font-semibold text-slate-400 dark:text-slate-500">({dayTasks.length})</span>
             </p>
             <div className="space-y-2">
-              {dayTasks.map((t) => {
-                const done = t.status === 'done';
-                const TypeIcon = t.type === 'meeting' ? CalendarClock : t.type === 'grocery' ? ShoppingCart : CheckSquare;
-                return (
-                  <div key={t.id}
-                    className={`flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 ${done ? 'opacity-50' : ''}`}>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sky-950 dark:bg-slate-800 dark:text-slate-200">
-                      <TypeIcon size={18} />
-                    </span>
-                    <button type="button" onClick={() => setOpenTaskId(t.id)} className="w-0 min-w-0 flex-1 text-left">
-                      <p className={`truncate text-sm font-semibold ${done ? 'line-through' : ''}`}>{t.title}</p>
-                      <p className="mt-0.5 flex items-center gap-2.5 text-xs text-slate-400 dark:text-slate-500">
-                        <span className="flex items-center gap-1"><Clock size={12} /> {t.estimate_min} хв</span>
-                        {t.deadline && (
-                          <span className="flex items-center gap-1"><CalendarClock size={12} /> {t.deadline.slice(11, 16)}</span>
-                        )}
-                        {t.is_important && (
-                          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-950/40 dark:text-red-300">важлива</span>
-                        )}
-                      </p>
-                    </button>
-                    <input type="checkbox" checked={done} className="h-6 w-6 shrink-0 rounded-lg"
-                      onChange={(e) => toggleDone(t.id, e.target.checked)} />
-                  </div>
-                );
-              })}
+              {dayTasks.map((t) => (
+                <TaskMini key={t.id} task={t} onOpen={() => setOpenTaskId(t.id)} onToggle={(d) => toggleDone(t.id, d)} />
+              ))}
             </div>
           </>
         )}

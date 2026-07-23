@@ -19,6 +19,14 @@ type Vars = {
 
 export const app = new Hono<{ Variables: Vars }>();
 
+// MVP свідомо працює в часовій зоні Києва (місто профілю): Vercel живе в UTC,
+// тому «зараз» для промптів і дат треба брати локальним київським часом.
+const kyivNow = (): string =>
+  new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Kyiv' }).replace(' ', 'T');
+const kyivToday = (): string => kyivNow().slice(0, 10);
+const kyivShift = (days: number): string =>
+  new Date(new Date(kyivNow()).getTime() + days * 86400000).toISOString().slice(0, 10);
+
 // Модель інколи повертає deadline: "" замість null — Postgres timestamptz це відкидає.
 const normalizeParsed = <T extends { tasks: { deadline: string | null }[] }>(r: T): T => ({
   ...r,
@@ -66,10 +74,10 @@ const buildTravelBlock = async (
 // client може бути user-scoped (RLS фільтрує) або adminClient (RLS обходиться) —
 // тому кожен запит до таблиці ЯВНО фільтрується по user_id, щоб adminClient лишався в межах юзера.
 async function answerQuestion(supa: SupabaseClient, userId: string, question: string): Promise<string> {
-  const nowIso = new Date().toISOString();
-  const today = nowIso.slice(0, 10);
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const nowIso = kyivNow();
+  const today = kyivToday();
+  const yesterday = kyivShift(-1);
+  const tomorrow = kyivShift(1);
 
   const [{ data: profile }, { data: activeTasks }, { data: doneTasks }, { data: plans }] = await Promise.all([
     supa.from('profiles').select('*').eq('user_id', userId).single(),
@@ -106,7 +114,7 @@ async function answerQuestion(supa: SupabaseClient, userId: string, question: st
 
   const forecast = await getForecast(profile.city);
   const system = buildAskSystem(profile, weatherLine(forecast));
-  const user = `Сьогодні: ${today} (зараз ${nowIso.slice(11, 16)} UTC). Завтра: ${tomorrow}. Дивись на дати scheduled_date/дедлайнів, щоб не плутати дні. Питання: ${question}\n\nЗадачі:\n${taskList}\n\nПлани:\n${planList}\n\nНотатки:\n${notesList}`;
+  const user = `Сьогодні: ${today} (зараз ${nowIso.slice(11, 16)}, час київський). Завтра: ${tomorrow}. Дивись на дати scheduled_date/дедлайнів, щоб не плутати дні. Питання: ${question}\n\nЗадачі:\n${taskList}\n\nПлани:\n${planList}\n\nНотатки:\n${notesList}`;
 
   const completion = await openai.chat.completions.create({
     model: MODELS.ask,
@@ -196,7 +204,7 @@ app.post('/api/parse', requireUser, async (c) => {
     .select().single();
 
   const locs = locations ?? [];
-  const system = buildParseSystem(profile, existing ?? [], new Date().toISOString(), locs.map((l) => ({ name: l.name })));
+  const system = buildParseSystem(profile, existing ?? [], kyivNow(), locs.map((l) => ({ name: l.name })));
   const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
 
   await supa.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
@@ -210,7 +218,7 @@ app.post('/api/parse', requireUser, async (c) => {
       tags: t.tags, is_outdoor: t.is_outdoor, is_important: t.is_important,
       bring_items: t.bring_items,
       status: t.today ? 'today' : 'inbox',
-      scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+      scheduled_date: t.today ? kyivToday() : null,
       location_id: t.location_name ? (locByName.get(t.location_name.toLowerCase()) ?? null) : null,
     }));
     const { data } = await supa.from('tasks').insert(rows).select();
@@ -325,14 +333,18 @@ app.post('/api/grocery', requireUser, async (c) => {
   const { task_id } = await c.req.json<{ task_id: string }>();
   const supa = c.get('supa');
   const userId = c.get('userId');
-  const [{ data: task }, { data: profile }] = await Promise.all([
+  const [{ data: task }, { data: profile }, { data: taskNotes }] = await Promise.all([
     supa.from('tasks').select('*').eq('id', task_id).single(),
     supa.from('profiles').select('daily_kcal_target').eq('user_id', userId).single(),
+    supa.from('task_notes').select('text').eq('task_id', task_id),
   ]);
   if (!task) return c.json({ error: 'task not found' }, 404);
 
+  const groceryInput = task.title + ((taskNotes?.length)
+    ? `\n\nНотатки користувача:\n${taskNotes.map((n) => `- ${n.text}`).join('\n')}`
+    : '');
   const result = await parseWithSchema(
-    MODELS.grocery, buildGrocerySystem(profile?.daily_kcal_target), task.title, GroceryResultSchema, 'grocery_result',
+    MODELS.grocery, buildGrocerySystem(profile?.daily_kcal_target), groceryInput, GroceryResultSchema, 'grocery_result',
   );
 
   await supa.from('task_items').delete().eq('task_id', task_id);
@@ -410,7 +422,7 @@ app.post('/api/telegram/webhook', async (c) => {
     const { data: locations } = await db.from('locations').select('id,name').eq('user_id', userId);
     const locs = locations ?? [];
     const { data: dump } = await db.from('dumps').insert({ user_id: userId, raw_text: text, source: 'telegram' }).select().single();
-    const system = buildParseSystem(linked, existing ?? [], new Date().toISOString(), locs.map((l) => ({ name: l.name })));
+    const system = buildParseSystem(linked, existing ?? [], kyivNow(), locs.map((l) => ({ name: l.name })));
     try {
       const result = normalizeParsed(await parseWithSchema(MODELS.parse, system, text, ParseResultSchema, 'parse_result'));
       await db.from('dumps').update({ status: 'parsed' }).eq('id', dump!.id);
@@ -422,7 +434,7 @@ app.post('/api/telegram/webhook', async (c) => {
           estimate_min: t.estimate_min, deadline: t.deadline, tags: t.tags,
           is_outdoor: t.is_outdoor, is_important: t.is_important, bring_items: t.bring_items,
           status: t.today ? 'today' : 'inbox',
-          scheduled_date: t.today ? new Date().toISOString().slice(0, 10) : null,
+          scheduled_date: t.today ? kyivToday() : null,
           location_id: t.location_name ? (locByName.get(t.location_name.toLowerCase()) ?? null) : null,
         })));
         await sendTelegram(chatId, `📥 Додав:\n${fresh.map((t) => `• ${t.title} (P${t.priority}, ${t.estimate_min} хв)`).join('\n')}`);
