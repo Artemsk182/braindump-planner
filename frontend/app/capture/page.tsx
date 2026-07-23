@@ -46,16 +46,16 @@ export default function Capture() {
             placeholder="Завтра о 14 зустріч з Олею, купити ліки, на вечерю борщ — треба закупитись…" />
         </div>
 
+        <button onClick={parse} disabled={busy || !text.trim()}
+          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-4 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
+          {busy ? 'AI розбирає…' : <><Sparkles size={16} /> Розібрати</>}
+        </button>
+        {err && <p className="mt-3 text-center text-sm text-red-600 dark:text-red-400">{err}</p>}
+
         <div className="mt-8 flex flex-col items-center gap-2">
           <RecordButton size="lg" onText={(t) => setText((cur) => (cur ? cur + ' ' : '') + t)} />
           <p className="text-xs text-slate-400 dark:text-slate-500">натисни й диктуй</p>
         </div>
-
-        <button onClick={parse} disabled={busy || !text.trim()}
-          className="mt-6 flex w-full items-center justify-center gap-1.5 rounded-full bg-sky-950 p-4 font-semibold text-white shadow-lg shadow-sky-950/20 transition active:scale-[0.98] disabled:opacity-40 disabled:shadow-none">
-          {busy ? 'AI розбирає…' : <><Sparkles size={16} /> Розібрати</>}
-        </button>
-        {err && <p className="mt-3 text-center text-sm text-red-600 dark:text-red-400">{err}</p>}
       </main>
       <TabBar />
     </AuthGate>
