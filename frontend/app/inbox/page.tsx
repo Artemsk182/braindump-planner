@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Sparkles, TriangleAlert, Check, Inbox as InboxIcon } from 'lucide-react';
+import { Sparkles, TriangleAlert, Check, Inbox as InboxIcon, CalendarDays } from 'lucide-react';
 import AuthGate from '@/components/AuthGate';
 import TabBar from '@/components/TabBar';
 import AppHeader from '@/components/AppHeader';
@@ -42,10 +42,27 @@ export default function Inbox() {
   const [saved, setSaved] = useState<Task[]>([]);
   const [confirmError, setConfirmError] = useState('');
   const [locations, setLocations] = useState<{ id: string; name: string }[]>([]);
+  const [schedStats, setSchedStats] = useState<{ today: number; tomorrow: number; later: number }>({ today: 0, tomorrow: 0, later: 0 });
 
   useEffect(() => {
     supabase.from('tasks').select('*').eq('status', 'inbox').order('created_at', { ascending: false })
       .then(({ data }) => setSaved((data as Task[]) ?? []));
+  }, []);
+
+  useEffect(() => {
+    const d = new Date();
+    const iso = (x: Date) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = iso(d);
+    const tomorrow = iso(new Date(d.getTime() + 86400000));
+    supabase.from('tasks').select('scheduled_date').eq('status', 'today').gte('scheduled_date', today)
+      .then(({ data }) => {
+        const rows = (data as { scheduled_date: string }[]) ?? [];
+        setSchedStats({
+          today: rows.filter((r) => r.scheduled_date === today).length,
+          tomorrow: rows.filter((r) => r.scheduled_date === tomorrow).length,
+          later: rows.filter((r) => r.scheduled_date > tomorrow).length,
+        });
+      });
   }, []);
 
   useEffect(() => {
@@ -100,6 +117,17 @@ export default function Inbox() {
     <AuthGate>
       <AppHeader subtitle="Вхідні" />
       <main className="mx-auto max-w-md space-y-3 px-4 pb-28 pt-5">
+        {(schedStats.today + schedStats.tomorrow + schedStats.later > 0) && (
+          <a href="/today" className="flex items-center gap-2 rounded-2xl border border-slate-200/60 bg-white p-3.5 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <CalendarDays size={16} className="shrink-0 text-sky-700 dark:text-sky-400" />
+            <span className="w-0 min-w-0 flex-1 truncate text-slate-600 dark:text-slate-300">
+              Заплановано: <b>сьогодні {schedStats.today}</b>
+              {schedStats.tomorrow > 0 && <> · завтра {schedStats.tomorrow}</>}
+              {schedStats.later > 0 && <> · пізніше {schedStats.later}</>}
+            </span>
+            <span className="shrink-0 text-xs font-semibold text-sky-700 dark:text-sky-400">Відкрити →</span>
+          </a>
+        )}
         {message && (
           <div className="flex gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/70 p-3.5 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
             <Sparkles size={16} className="mt-0.5 shrink-0" /><p>{message}</p>
@@ -128,7 +156,7 @@ export default function Inbox() {
           </>
         )}
         {saved.length > 0 && (
-          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Беклог ({saved.length})</p>
+          <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">Без дати ({saved.length}) — постав «сьогодні», щоб потрапили в план</p>
         )}
         {saved.map((t) => (
           <TaskCard key={t.id} task={t}
